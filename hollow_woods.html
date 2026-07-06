@@ -1,0 +1,3922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hollow Woods — 4v1 Survival</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0b0f14;
+    --panel:#111820ee;
+    --line:#25313b;
+    --moon:#9fd8ff;
+    --danger:#c1443c;
+    --puzzle:#e3a857;
+    --text:#d8e4ea;
+    --muted:#6b7c88;
+    --pipe-size:56px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    background:radial-gradient(ellipse at 50% -10%, #182229 0%, var(--bg-deep) 60%);
+    color:var(--text);
+    font-family:'IBM Plex Mono',monospace;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden; touch-action:none; overscroll-behavior:none;
+  }
+  .stage{ position:relative; width:min(1000px, 98vw); }
+  h1,.display{ font-family:'Cinzel',serif; letter-spacing:.04em; }
+  canvas{
+    display:block;width:100%;height:auto;
+    background:var(--bg-deep);
+    border:1px solid var(--line); border-radius:4px;
+    box-shadow:0 30px 80px -20px #000000cc, inset 0 0 120px #00000090;
+    touch-action:none;
+  }
+  body.mode-mobile canvas{ max-height:76vh; width:auto; margin:0 auto; display:block; }
+
+  #hud{ position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:flex-start; padding:12px 14px; pointer-events:none; }
+  .hud-card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:7px 12px; font-size:12px; letter-spacing:.03em; }
+  .hud-title{ color:var(--muted); font-size:9px; text-transform:uppercase; letter-spacing:.12em; margin-bottom:3px;}
+  .hud-val{ font-size:15px; color:var(--puzzle); font-weight:600; }
+  .survivors-row{ display:flex; gap:6px; margin-top:2px;}
+  .surv-dot{ width:13px;height:13px;border-radius:50%; border:1.5px solid #0006; }
+  .surv-dot.caged{ opacity:.25; filter:grayscale(1); }
+  .surv-dot.escaped{ box-shadow:0 0 6px 2px var(--moon); }
+  #muteBtn{ pointer-events:auto; background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:6px; padding:6px 10px; font-size:14px; cursor:pointer; margin-top:6px; }
+
+  #toasts{ position:absolute; top:64px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:6px; align-items:center; pointer-events:none; width:90%; max-width:420px; }
+  .toast{ background:#0d1318e6; border:1px solid var(--line); padding:6px 14px; border-radius:4px; font-size:11px; text-align:center; color:var(--text); animation:fadeOut 2.4s forwards; }
+  @keyframes fadeOut{ 0%{opacity:1;} 75%{opacity:1;} 100%{opacity:0; transform:translateY(-6px);} }
+
+  #interactPrompt{ position:absolute; left:50%; bottom:18%; transform:translateX(-50%); background:var(--panel); border:1px solid var(--puzzle); padding:6px 16px; border-radius:20px; font-size:12px; display:none; color:var(--puzzle); white-space:nowrap; }
+
+  .overlay{ position:absolute; inset:0; background:#060a0ec8; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding:16px; z-index:20; }
+  .overlay.show{ display:flex; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:24px 28px; max-width:520px; max-height:92vh; overflow:auto; }
+  .card h1{ font-size:30px; margin:0 0 6px; color:var(--text); }
+  .card .sub{ color:var(--puzzle); font-size:12px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:16px;}
+  .card p{ font-size:12.5px; line-height:1.7; color:var(--muted); text-align:left; }
+  .card p b{ color:var(--text); }
+  button{ font-family:'IBM Plex Mono',monospace; font-size:13px; letter-spacing:.05em; background:var(--puzzle); color:#1a1204; border:none; padding:10px 22px; border-radius:5px; margin-top:14px; cursor:pointer; text-transform:uppercase; font-weight:600; touch-action:manipulation; }
+  button:hover{ filter:brightness(1.1); }
+  button.secondary{ background:transparent; color:var(--moon); border:1px solid var(--moon); }
+  .btn-row{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .platform-row{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .platform-btn{ background:#182028; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:16px 22px; min-width:150px; text-transform:none; font-weight:400; }
+  .platform-btn b{ display:block; font-family:'Cinzel',serif; font-size:16px; color:var(--puzzle); margin-bottom:4px; }
+  .platform-btn:hover{ border-color:var(--puzzle); filter:none; }
+
+  #puzzleOverlay .card{ width:auto; }
+  .pipe-grid{ display:grid; gap:5px; justify-content:center; margin:16px 0; }
+  .pipe-cell{ width:var(--pipe-size); height:var(--pipe-size); background:#0f171d; border:1px solid #24313b; border-radius:6px; position:relative; cursor:pointer; overflow:hidden; touch-action:manipulation; }
+  .pipe-cell.lit{ border-color:#7fd6e8; box-shadow:0 0 10px #7fd6e855 inset; }
+  .pipe-cell.src, .pipe-cell.sink{ cursor:default; }
+  .pipe-cell.src{ background:#12241f; }
+  .pipe-cell.sink{ background:#241213; }
+  .pipe-inner{ position:absolute; inset:0; transition:transform .16s ease; }
+  .pipe-hub{ position:absolute; left:50%; top:50%; width:13px; height:13px; background:var(--puzzle); border-radius:50%; transform:translate(-50%,-50%); }
+  .pipe-cell.lit .pipe-hub{ background:#8be3ff; }
+  .pipe-cell.src .pipe-hub{ background:#7fd68f; box-shadow:0 0 8px #7fd68f; }
+  .pipe-cell.sink .pipe-hub{ background:#ff8b7a; box-shadow:0 0 8px #ff8b7a; }
+  .arm{ position:absolute; background:var(--puzzle); border-radius:2px; }
+  .pipe-cell.lit .arm{ background:#8be3ff; }
+  .arm-n{ left:50%; top:0; width:9px; height:53%; transform:translateX(-50%); }
+  .arm-s{ left:50%; bottom:0; width:9px; height:53%; transform:translateX(-50%); }
+  .arm-e{ top:50%; right:0; height:9px; width:53%; transform:translateY(-50%); }
+  .arm-w{ top:50%; left:0; height:9px; width:53%; transform:translateY(-50%); }
+  #roundDots{ display:flex; gap:6px; justify-content:center; margin-top:6px;}
+  .rdot{ width:8px;height:8px;border-radius:50%; background:var(--line); }
+  .rdot.done{ background:var(--puzzle); }
+  #puzzleStatus{ font-size:11.5px; color:var(--muted); min-height:16px; margin-top:6px; }
+
+  .simon-pad{ transition:background .08s ease; }
+  .match-card{ transition:background .1s ease, color .1s ease; }
+
+  .touch-controls{ position:absolute; inset:0; pointer-events:none; display:none; }
+  body.mode-mobile .touch-controls{ display:block; }
+  .joy-base{ position:absolute; left:26px; bottom:calc(26px + env(safe-area-inset-bottom)); width:104px; height:104px; border-radius:50%; background:#0d131866; border:1px solid #3a4a56; pointer-events:auto; touch-action:none; }
+  .joy-knob{ position:absolute; left:30px; top:30px; width:44px; height:44px; border-radius:50%; background:#e3a85799; border:1px solid #e3a857; }
+  .touch-actions{ position:absolute; right:18px; bottom:calc(20px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:8px; align-items:center; }
+  .tbtn{ pointer-events:auto; touch-action:none; user-select:none; width:64px; height:64px; border-radius:50%; border:1px solid var(--line); background:#111820cc; color:var(--text); font-size:10px; letter-spacing:.06em; display:flex; align-items:center; justify-content:center; text-transform:uppercase; margin:0; padding:0; }
+  .tbtn.primary{ background:#e3a857cc; color:#1a1204; width:80px; height:80px; font-weight:700; }
+  .tbtn.active-state{ background:#7fd68fcc; color:#0c1f10; border-color:#7fd68f; }
+  .tbtn:active{ filter:brightness(1.2); }
+  #staminaWrap{ position:absolute; left:50%; bottom:14px; transform:translateX(-50%); width:160px; height:8px; background:#0d131899; border:1px solid var(--line); border-radius:5px; overflow:hidden; pointer-events:none; opacity:0; transition:opacity .25s; }
+  #staminaWrap.show{ opacity:1; }
+  #staminaFill{ height:100%; width:100%; background:#7fd6e8; transition:width .08s linear, background .2s; }
+
+  #spectateBar{ position:absolute; left:50%; top:64px; transform:translateX(-50%); display:none; align-items:center; gap:10px; background:var(--panel); border:1px solid var(--moon); border-radius:20px; padding:7px 8px 7px 16px; font-size:11px; color:var(--moon); z-index:15; letter-spacing:.04em; }
+  #spectateBar.show{ display:flex; }
+  #spectateBar .spec-btn{ pointer-events:auto; background:transparent; border:1px solid var(--moon); color:var(--moon); padding:4px 10px; margin:0; font-size:11px; border-radius:14px; }
+  #spectateBar .spec-label{ text-transform:uppercase; }
+
+  @media (max-width:640px){
+    .hud-card{ font-size:10px; padding:5px 9px; }
+    .hud-val{ font-size:12px; }
+    .surv-dot{ width:10px;height:10px; }
+    .card{ padding:16px 14px; }
+    .card h1{ font-size:21px; }
+    .card p{ font-size:11.5px; }
+    :root{ --pipe-size:42px; }
+    #spectateBar{ top:58px; font-size:10px; padding:5px 6px 5px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="game" width="1000" height="640"></canvas>
+
+  <div id="hud">
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <div class="hud-card">
+        <div class="hud-title" id="hudTitle">Puzzle Consoles</div>
+        <div class="hud-val"><span id="stationCount">0</span>/<span id="statDenom">6</span></div>
+        <div class="survivors-row" id="survRow"></div>
+        <div id="hudClassLabel" style="font-size:9px;color:var(--muted);margin-top:3px;"></div>
+      </div>
+      <div class="hud-card" id="bloodlustCard" style="display:none;">
+        <div class="hud-title">Bloodlust</div>
+        <div style="width:130px;height:8px;background:#2a1512;border:1px solid var(--line);border-radius:4px;overflow:hidden;">
+          <div id="bloodlustBarInner" style="height:100%;width:0%;background:#e3a857;transition:width .15s linear, background .2s;"></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:flex-end;">
+      <div class="hud-card" style="text-align:right;">
+        <div class="hud-title">Time Remaining</div>
+        <div class="hud-val" id="timerVal">6:00</div>
+      </div>
+      <button id="muteBtn">🔊</button>
+    </div>
+  </div>
+
+  <div id="spectateBar">
+    <span class="spec-label">Spectating: <span id="specName">—</span></span>
+    <button class="spec-btn" id="specPrev">◀</button>
+    <button class="spec-btn" id="specNext">▶</button>
+  </div>
+
+  <div id="staminaWrap"><div id="staminaFill"></div></div>
+
+  <div id="toasts"></div>
+  <div id="interactPrompt">Hold E</div>
+
+  <div class="touch-controls" id="touchControls">
+    <div class="joy-base" id="joyBase"><div class="joy-knob" id="joyKnob"></div></div>
+    <div class="touch-actions">
+      <button class="tbtn" id="btnSprintT">Sprint</button>
+      <button class="tbtn" id="btnCrouchT">Crouch</button>
+      <button class="tbtn" id="btnTrapT" style="display:none;">Trap</button>
+      <button class="tbtn" id="btnSpecialT" style="display:none;">Rush</button>
+      <button class="tbtn primary" id="btnInteractT">Act</button>
+    </div>
+  </div>
+
+  <div class="overlay show" id="mainMenuOverlay">
+    <div class="card" style="max-width:600px;">
+      <div class="sub">Hollow Woods</div>
+
+      <div id="menuStepRole">
+        <h1>Choose your night.</h1>
+        <p>
+          Play as one of four survivors trying to solve the consoles and escape,
+          or step into the fog yourself and hunt all four before dawn.
+        </p>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="platform-btn" id="roleSurvivorBtn" style="min-width:190px;"><b>🏃 Survivor</b>Solve consoles, hide, escape</button>
+          <button class="platform-btn" id="roleKillerBtn" style="min-width:190px;"><b>🔪 Killer</b>Hunt all four before time runs out</button>
+        </div>
+        <div class="btn-row" style="margin-top:20px;">
+          <button class="secondary" id="btnOpenSettings">Settings</button>
+        </div>
+      </div>
+
+      <div id="menuStepCharacter" style="display:none;">
+        <h1>Pick your survivor.</h1>
+        <p>Each one brings a different edge to the night.</p>
+        <div class="btn-row" id="characterSwatches" style="margin-top:8px;"></div>
+        <div class="btn-row" style="margin-top:20px;">
+          <button class="secondary" id="btnBackFromCharacter">Back</button>
+          <button id="btnMainPlay">Play</button>
+        </div>
+      </div>
+
+      <div id="menuStepKiller" style="display:none;">
+        <h1>You are the Killer.</h1>
+        <p>
+          Move naturally to hunt — there's no separate console meta-game for you.
+          Walk into a survivor to catch them; ones hidden in bushes or closets need a
+          moment of close, clean sight first. Catch enough of them, or simply let the
+          clock run out with fewer than two escaped, and the night is yours.
+        </p>
+        <p>Pick the killer's edge for tonight.</p>
+        <div class="btn-row" id="killerSwatches" style="margin-top:8px;"></div>
+        <div class="btn-row" style="margin-top:20px;">
+          <button class="secondary" id="btnBackFromKiller">Back</button>
+          <button id="btnMainPlayKiller">Play</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="settingsOverlay">
+    <div class="card">
+      <div class="sub">Settings</div>
+      <h1>Options</h1>
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 4px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin:14px 0;">
+        <span style="font-size:13px;">Sound</span>
+        <button id="settingsMuteBtn" style="margin:0;">🔊 On</button>
+      </div>
+      <p style="font-size:11px;">
+        Movement: WASD/Arrows on PC, on-screen joystick on mobile. Sprint toggles on/off with
+        Space or the Sprint button. Hold/tap E or Act to interact — open consoles, slam doors,
+        or free a caged ally. As the killer, simply walk into a survivor to catch them; hidden
+        survivors in bushes or closets take a moment of clean, close sight before they're caught.
+        Each survivor has a class with its own passive edge — Medic, Scout, Engineer, or Runner —
+        and every companion in the woods works their own class too: Medics race to the cage,
+        Engineers crack consoles faster, Runners cover ground quicker, and Scouts who get close
+        enough to the killer can tag it, briefly revealing its position to everyone. Only a Scout
+        can also read a cracked console's relay ping to lock onto the killer's position for a full
+        minute the instant they solve it — other classes don't get that bonus.
+        The killer picks their own edge too — Brute, Stalker, Trapper, or Reaper — and each one
+        gets a different use out of the Space / Act button on top of its passive edge. A Brute is
+        faster at all times and is the only class who can Lunge — a short, committed burst of speed
+        to close the last few steps of a chase, on a cooldown. A Stalker moves and breathes far
+        more quietly than the others, so survivors need to be noticeably closer before they can
+        sense it coming at all — and on top of that, it can trigger Vanish (Space / Act) to fade
+        almost entirely from notice for a few seconds while picking up a burst of speed, closing
+        the gap before anyone knows it's there. That charge needs to recharge before it can be used
+        again. A Trapper can set bear traps (F / the Trap
+        button) that snare anyone who steps on one. A Reaper's bloodlust builds twice as fast in a
+        chase, and once it cages a survivor its button lights up and stays lit — trigger Soul
+        Snatch whenever you like for a sudden, explosive burst of speed to run down whoever's left.
+        That charge doesn't expire on its own; it stays ready until you spend it, and you'll need
+        to cage another survivor before you can arm it again. The killer's own bloodlust
+        also builds the longer it stays locked onto a single chase, making it faster and more
+        dangerous the longer that chase drags on. As the killer you have no minimap at all —
+        you hunt by sound, sight and memory alone.
+      </p>
+      <button class="secondary" id="btnCloseSettings">Back</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <div class="sub">Hollow Woods</div>
+      <h1 id="startTitle">Four survivors.<br>One stalker in the fog.</h1>
+      <p id="startNarrative" style="font-style: italic; border-left:2px solid var(--puzzle); padding-left:12px;">
+        The truck broke down past the old logging road, right as the sun went down.
+        No signal out here. Somewhere in these woods sit six rusted relay consoles —
+        wake enough of them and the gates at the treeline will finally open. But you're
+        not alone tonight. Something is already moving between the trees, and it's
+        played this game before.
+      </p>
+      <p id="startInfo1">
+        You control the <b>cyan, outlined</b> survivor. Three companions think for
+        themselves — solving consoles, hiding, and freeing each other from the cage.
+        Solve <b>5 of 6</b> consoles to unlock the gates, then reach one yourself
+        <b>and</b> get at least one other survivor out too.
+      </p>
+      <p id="startInfo2">
+        <b>Move</b> to explore · Step into a <b>closet</b> to vanish, standing or crouched ·
+        <b>Crouch</b> in bushes to vanish there too · <b>Sprint</b> is a toggle
+        (tap once to run, tap again to stop) and burns stamina fast but refills slowly ·
+        <b>E / Act</b> to open consoles, slam doors, or free a caged ally · follow the
+        edge arrows to find what's near, and watch the minimap fill in as you actually
+        explore it. Beware: the killer grows faster the longer a single chase drags on,
+        <b>and</b> a little quicker as the whole night wears on regardless. Break free of
+        a close call and you'll catch a brief adrenaline burst of speed. Once you escape,
+        you can keep watching the rest of the night unfold in spectate mode.
+      </p>
+      <div class="platform-row">
+        <button class="platform-btn" id="btnPc"><b>🖥 PC</b>WASD / Arrows, Space to toggle sprint, Shift to crouch</button>
+        <button class="platform-btn" id="btnMobile"><b>📱 Mobile</b>Touch joystick + tap Sprint to toggle, Crouch, Act</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="escapeOverlay">
+    <div class="card">
+      <div class="sub">You Escaped</div>
+      <h1 id="escapeTitle">Free of the woods.</h1>
+      <p id="escapeText">You're out safe — but the night isn't over for the others yet. Keep watching to see how it ends, or start a fresh run right now.</p>
+      <div class="btn-row">
+        <button class="secondary" id="btnEscapeRestart">Try Again</button>
+        <button id="btnEscapeSpectate">Spectate</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="endOverlay">
+    <div class="card">
+      <div class="sub" id="endSub">Result</div>
+      <h1 id="endTitle">—</h1>
+      <p id="endText"></p>
+      <button id="btnRestart">Try Again</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="puzzleOverlay">
+    <div class="card">
+      <div class="sub" id="puzzleSub">Console</div>
+      <div id="puzzleBody"></div>
+      <div id="roundDots"></div>
+      <div id="puzzleStatus">Solve the console puzzle.</div>
+      <button class="secondary" id="btnCancelPuzzle">Step back (Esc)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const VIEW = {w:1000, h:640};
+const WORLD = {w:2650, h:1750};
+
+/* ---------- utility ---------- */
+const rand = (a,b)=>a+Math.random()*(b-a);
+const dist = (a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function toast(msg, color){
+  const el = document.createElement('div');
+  el.className='toast'; el.textContent=msg;
+  if(color) el.style.color=color;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>el.remove(), 2500);
+}
+
+/* ---------- audio (synthesized, no assets needed) ---------- */
+let audioCtx = null;
+let audioEnabled = true;
+function ensureAudio(){
+  if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
+  if(audioCtx.state==='suspended') audioCtx.resume();
+}
+function beep(freq, dur, type, vol, when){
+  if(!audioEnabled || !audioCtx) return;
+  const t = audioCtx.currentTime + (when||0);
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type||'sine'; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(vol, t+0.012);
+  gain.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(t); osc.stop(t+dur+0.03);
+}
+function noiseBurst(dur, vol, freqCenter, q, when){
+  if(!audioEnabled || !audioCtx) return;
+  const size = Math.max(1, Math.floor(audioCtx.sampleRate*dur));
+  const buffer = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for(let i=0;i<size;i++) data[i] = (Math.random()*2-1) * (1-i/size);
+  const src = audioCtx.createBufferSource(); src.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter(); filter.type='bandpass'; filter.frequency.value=freqCenter; filter.Q.value=q||1;
+  const gain = audioCtx.createGain(); gain.gain.value = vol;
+  src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  const t = audioCtx.currentTime + (when||0);
+  src.start(t);
+}
+const sfx = {
+  heartbeat(vol){ beep(52,0.16,'sine',vol*0.9); beep(66,0.11,'sine',vol*0.5,0.13); },
+  tick(){ beep(320+rand(0,90),0.05,'square',0.07); },
+  roundWin(){ beep(660,0.12,'triangle',0.16); },
+  stationSolved(){ [740,988,1240].forEach((f,i)=>beep(f,0.16,'triangle',0.18,i*0.09)); },
+  gatesUnlock(){ [523,659,784,988].forEach((f,i)=>beep(f,0.22,'triangle',0.2,i*0.1)); },
+  caught(){ beep(150,0.3,'sawtooth',0.28); beep(95,0.4,'sawtooth',0.24,0.1); },
+  rescued(){ beep(520,0.14,'sine',0.2); beep(720,0.18,'sine',0.18,0.1); },
+  escaped(){ [523,659,784,1046].forEach((f,i)=>beep(f,0.24,'triangle',0.24,i*0.14)); },
+  lose(){ beep(70,0.7,'sawtooth',0.3); beep(50,0.9,'sawtooth',0.22,0.15); },
+  spotted(){ beep(220,0.16,'sawtooth',0.22); beep(180,0.22,'sawtooth',0.2,0.09); },
+  mashTick(){ beep(440+rand(0,60),0.045,'square',0.09); },
+  rustle(){
+    noiseBurst(0.13, 0.028, 1700, 1.2, 0);
+    noiseBurst(0.15, 0.02, 1200, 1.1, 0.08);
+  },
+  closetDoor(entering){
+    if(!audioEnabled || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const dur = 0.5;
+    const size = Math.max(1, Math.floor(audioCtx.sampleRate*dur));
+    const buffer = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<size;i++) data[i] = (Math.random()*2-1) * (1-i/size);
+    const src = audioCtx.createBufferSource(); src.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter(); filter.type='bandpass'; filter.Q.value=7;
+    const f0 = entering? 340:260, f1 = entering? 230:370;
+    filter.frequency.setValueAtTime(f0, t);
+    filter.frequency.exponentialRampToValueAtTime(f1, t+dur*0.85);
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.0001,t);
+    gain.gain.linearRampToValueAtTime(0.055, t+0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+    src.start(t);
+  },
+  footstep(crouch, sprinting){
+    const vol = crouch? 0.02 : (sprinting? 0.05:0.032);
+    const freq = crouch? 220: (sprinting? 380:300);
+    noiseBurst(0.06, vol, freq, 0.9);
+  },
+  pant(){
+    if(!audioEnabled || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const dur = 0.32;
+    const size = Math.max(1, Math.floor(audioCtx.sampleRate*dur));
+    const buffer = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<size;i++){ const env = Math.sin(Math.PI*i/size); data[i] = (Math.random()*2-1)*env; }
+    const src = audioCtx.createBufferSource(); src.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter(); filter.type='bandpass'; filter.frequency.value=550; filter.Q.value=0.5;
+    const gain = audioCtx.createGain(); gain.gain.value=0.028;
+    src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+    src.start(t);
+  },
+  killerStep(vol, chasing){
+    if(vol<=0.05) return;
+    noiseBurst(chasing?0.11:0.09, 0.03+0.09*vol, chasing?150:130, 0.7);
+  },
+  windGust(){
+    noiseBurst(1.6, 0.022, 380, 0.5, 0);
+    noiseBurst(1.3, 0.016, 900, 0.6, 0.3);
+  },
+  hoot(){ beep(480,0.22,'sine',0.1); beep(400,0.32,'sine',0.09,0.28); },
+  nearbyMoan(){ beep(90,0.5,'sawtooth',0.06); beep(110,0.4,'sawtooth',0.05,0.2); },
+  doorSlam(){ beep(170,0.14,'square',0.24); noiseBurst(0.2,0.18,280,1.3); },
+  closetBreak(){ beep(110,0.22,'square',0.22); noiseBurst(0.26,0.22,300,1.6); beep(70,0.3,'sawtooth',0.16,0.08); },
+  bloodlust(){ beep(180,0.22,'sawtooth',0.14); beep(140,0.3,'sawtooth',0.12,0.12); },
+  bloodlustPeak(){ beep(220,0.2,'sawtooth',0.16); beep(160,0.28,'sawtooth',0.16,0.1); beep(120,0.34,'sawtooth',0.14,0.2); },
+  tag(){ beep(880,0.1,'sine',0.14); beep(1180,0.14,'sine',0.13,0.09); beep(1480,0.16,'sine',0.12,0.18); },
+  lunge(){ noiseBurst(0.22,0.13,700,0.6); beep(140,0.16,'sawtooth',0.16); },
+  trapSet(){ beep(200,0.08,'square',0.12); noiseBurst(0.12,0.1,500,1.4,0.05); },
+  trapSnap(){ noiseBurst(0.18,0.24,340,1.6); beep(90,0.22,'square',0.2,0.03); },
+  soulSnatch(){ beep(200,0.18,'sawtooth',0.15); beep(300,0.22,'sawtooth',0.16,0.08); beep(440,0.26,'triangle',0.14,0.16); },
+  vanish(){ beep(340,0.18,'sine',0.1); beep(220,0.24,'sine',0.09,0.1); beep(140,0.3,'sine',0.07,0.2); }
+};
+document.getElementById('muteBtn').addEventListener('click', ()=>{
+  audioEnabled = !audioEnabled;
+  document.getElementById('muteBtn').textContent = audioEnabled? '🔊':'🔇';
+  const sb = document.getElementById('settingsMuteBtn');
+  if(sb) sb.textContent = audioEnabled? '🔊 On':'🔇 Off';
+});
+
+/* ---------- world ---------- */
+// ---------- world-generation settings ----------
+const WORLD_GEN = {
+  bushCount: 42,
+  bushMinGap: 64,
+  bushSizeMin: 50,
+  bushSizeMax: 80,
+  bushEdgeMargin: 55,
+  closetSize: 32,
+  closetMargin: 14,
+  rockClearance: 40
+};
+
+const obstacles = [
+  // solid rock clusters — line-of-sight blockers, good for juking
+  {x:2598,y:793,w:75,h:77,solid:true}, {x:3571,y:1108,w:70,h:77,solid:true},
+  {x:2323,y:1375,w:72,h:61,solid:true}, {x:1496,y:1208,w:52,h:61,solid:true},
+  {x:2959,y:2111,w:67,h:69,solid:true}, {x:3009,y:1334,w:70,h:67,solid:true},
+  {x:2887,y:1721,w:79,h:54,solid:true}, {x:2330,y:847,w:77,h:66,solid:true},
+  {x:1943,y:463,w:54,h:57,solid:true}, {x:1137,y:1768,w:72,h:54,solid:true},
+  {x:651,y:732,w:54,h:59,solid:true}, {x:1643,y:1422,w:62,h:65,solid:true},
+  {x:914,y:1528,w:72,h:70,solid:true}, {x:3310,y:824,w:72,h:67,solid:true},
+  {x:668,y:2298,w:52,h:63,solid:true}, {x:284,y:706,w:67,h:84,solid:true},
+  {x:2197,y:1649,w:84,h:54,solid:true}, {x:893,y:1260,w:57,h:52,solid:true},
+  {x:2580,y:223,w:69,h:67,solid:true}, {x:2427,y:1602,w:80,h:63,solid:true},
+  {x:831,y:922,w:65,h:60,solid:true}, {x:1998,y:1478,w:59,h:62,solid:true},
+  {x:2996,y:1135,w:76,h:63,solid:true}, {x:1379,y:418,w:50,h:51,solid:true},
+  {x:2082,y:1011,w:52,h:84,solid:true}, {x:1569,y:2268,w:69,h:54,solid:true},
+  // extra rocks added for the enlarged map — any that end up too close to a
+  // house/station/cage/gate are auto-trimmed by cleanupRockSpacing() below
+  {x:1750,y:700,w:60,h:65,solid:true}, {x:2350,y:700,w:65,h:60,solid:true},
+  {x:700,y:1350,w:55,h:60,solid:true}, {x:3100,y:1350,w:60,h:65,solid:true},
+  {x:1300,y:1900,w:58,h:62,solid:true}, {x:2700,y:2200,w:62,h:58,solid:true},
+  {x:500,y:900,w:55,h:58,solid:true}, {x:3400,y:700,w:58,h:62,solid:true},
+  {x:2050,y:1900,w:60,h:60,solid:true}, {x:1150,y:700,w:56,h:60,solid:true},
+];
+
+// house structures: hollow rectangular buildings with one or two doorway
+// gaps — real cover, sightline blockers, and loop geometry. Two-door houses
+// let you run straight through and force the killer to commit to a side.
+const houseDoors = [];
+const doorways = []; // interactive doorway gaps — can be slammed shut temporarily
+const houseRects = []; // full footprint of each house, used to keep bushes/closets clear of walls
+const houseMeta = []; // rich per-house data (doors, palette seed, roof style) used by the new drawHouses renderer
+function addDoorway(x,y,w,h){
+  const d = {x,y,w,h,solid:false,doorway:true,blockTimer:0,cooldownTimer:0,cx:x+w/2,cy:y+h/2};
+  obstacles.push(d);
+  doorways.push(d);
+  return d;
+}
+function hashSeed(x,y){ return Math.abs(Math.sin(x*12.9898+y*78.233)*43758.5453)%1; }
+function addHouse(x,y,w,h,doors){
+  const t = 14, doorW = 58;
+  const has = {n:false,s:false,e:false,w:false};
+  doors.forEach(d=>has[d]=true);
+  if(has.n){ const gs=x+(w-doorW)/2; obstacles.push({x,y,w:gs-x,h:t,solid:true,house:true}); obstacles.push({x:gs+doorW,y,w:x+w-(gs+doorW),h:t,solid:true,house:true}); houseDoors.push({x:x+w/2,y:y}); addDoorway(gs,y,doorW,t); }
+  else obstacles.push({x,y,w,h:t,solid:true,house:true});
+  if(has.s){ const gs=x+(w-doorW)/2; obstacles.push({x,y:y+h-t,w:gs-x,h:t,solid:true,house:true}); obstacles.push({x:gs+doorW,y:y+h-t,w:x+w-(gs+doorW),h:t,solid:true,house:true}); houseDoors.push({x:x+w/2,y:y+h}); addDoorway(gs,y+h-t,doorW,t); }
+  else obstacles.push({x,y:y+h-t,w,h:t,solid:true,house:true});
+  if(has.w){ const gs=y+(h-doorW)/2; obstacles.push({x,y,w:t,h:gs-y,solid:true,house:true}); obstacles.push({x,y:gs+doorW,w:t,h:y+h-(gs+doorW),solid:true,house:true}); houseDoors.push({x:x,y:y+h/2}); addDoorway(x,gs,t,doorW); }
+  else obstacles.push({x,y,w:t,h,solid:true,house:true});
+  if(has.e){ const gs=y+(h-doorW)/2; obstacles.push({x:x+w-t,y,w:t,h:gs-y,solid:true,house:true}); obstacles.push({x:x+w-t,y:gs+doorW,w:t,h:y+h-(gs+doorW),solid:true,house:true}); houseDoors.push({x:x+w,y:y+h/2}); addDoorway(x+w-t,gs,t,doorW); }
+  else obstacles.push({x:x+w-t,y,w:t,h,solid:true,house:true});
+  houseRects.push({x,y,w,h});
+  const palettes = [
+    {wall:'#4a3a26', wallDark:'#3a2c1c', roof:'#6b3a34', roofDark:'#4a2723', trim:'#8a6a3a'},
+    {wall:'#3f4a3c', wallDark:'#2e372c', roof:'#5a4030', roofDark:'#3c2a20', trim:'#7a8a6a'},
+    {wall:'#4a3e35', wallDark:'#392f28', roof:'#3a4a56', roofDark:'#283640', trim:'#8a7458'},
+    {wall:'#42342a', wallDark:'#33281f', roof:'#5c2f2a', roofDark:'#40201c', trim:'#9a7a4a'},
+  ];
+  const seed = hashSeed(x,y);
+  houseMeta.push({
+    x,y,w,h, doors:has, t, doorW,
+    palette: palettes[Math.floor(seed*palettes.length)],
+    seed,
+    style: seed>0.5? 'gable':'shed'
+  });
+}
+addHouse(264,244,150,110,['e','s']);     // NW Shed
+addHouse(873,183,210,150,['n','s']);     // Lodge — wraps console #1, run straight through
+addHouse(1543,162,170,110,['s','e']);    // North Barn
+addHouse(2192,183,160,120,['s','w']);    // NE Structure
+addHouse(2842,203,180,130,['w','s']);    // Far NE Barn
+addHouse(3350,284,150,230,['n','s']);    // East Corridor — long through-house
+addHouse(223,1137,230,150,['e','w']);    // West Corridor — long through-house
+addHouse(2558,1137,180,140,['w','s']);   // Cage House — loop near the cage
+addHouse(1116,1218,130,110,['e','s']);   // Central Shack — now a proper loop, no more forced dead end
+addHouse(345,1969,170,130,['n','e']);    // SW Loop house
+addHouse(1137,2030,180,120,['n','w']);   // South Loop house
+addHouse(1827,2050,200,140,['n','s']);   // SE Bunkhouse — wraps console #3, run straight through
+addHouse(2538,2030,180,130,['w','n']);   // SE Twin house
+addHouse(3248,1969,190,150,['n','e']);   // Far SE Barn
+// extra structures added for the larger map
+addHouse(1500,850,170,120,['s','e']);    // Central Waystation
+addHouse(2650,850,160,130,['w','s']);    // Mid-East Cabin
+addHouse(950,1650,150,110,['n','w']);    // Southwest Trading Post
+addHouse(2650,1550,170,120,['n','e']);   // Southeast Lookout House
+
+// interior closets — computed from each house's own rect rather than typed
+// in as raw world coordinates.
+function addCloset(hx,hy,hw,hh,corner,size){
+  size = size || WORLD_GEN.closetSize;
+  const t=14, m=WORLD_GEN.closetMargin;
+  const x0=hx+t+m, x1=hx+hw-t-m-size;
+  const y0=hy+t+m, y1=hy+hh-t-m-size;
+  let cx,cy;
+  if(corner==='nw'){ cx=x0; cy=y0; }
+  else if(corner==='ne'){ cx=x1; cy=y0; }
+  else if(corner==='sw'){ cx=x0; cy=y1; }
+  else { cx=x1; cy=y1; } // 'se'
+  obstacles.push({x:cx,y:cy,w:size,h:size,solid:false,closet:true});
+}
+addCloset(873,183,210,150,'nw');        // Lodge
+addCloset(2558,1137,180,140,'ne');      // Cage House
+addCloset(345,1969,170,130,'sw');       // SW Loop house
+addCloset(1116,1218,130,110,'nw',28);   // Central Shack
+addCloset(1827,2050,200,140,'nw');      // SE Bunkhouse
+addCloset(3350,284,150,230,'ne');       // East Corridor
+addCloset(1500,850,170,120,'se');       // Central Waystation
+addCloset(950,1650,150,110,'ne');       // Southwest Trading Post
+
+const CAGE = {x:1928,y:1269};
+const GATES = [ {x:348,y:493,r:34}, {x:3596,y:2291,r:34} ];
+
+const stationSpots = [
+  {x:1086,y:335},{x:670,y:1543},{x:2030,y:2192},
+  {x:3045,y:609},{x:3552,y:1705},{x:1543,y:1766}
+];
+// Each console gets one of five different puzzle minigames instead of every
+// station being the same pipe-connection puzzle.
+const ALL_PUZZLE_TYPES = ['pipe','simon','match','wires','reflex'];
+const puzzleTypePool = shuffle([...ALL_PUZZLE_TYPES, ALL_PUZZLE_TYPES[Math.floor(rand(0,ALL_PUZZLE_TYPES.length))]]);
+const stations = stationSpots.map((p,i)=>({
+  id:i, x:p.x, y:p.y, r:18, solved:false, round:0, roundsNeeded:2, aiProgress:0, workerId:null,
+  type: puzzleTypePool[i]
+}));
+
+/* ---------- spacing cleanup ---------- */
+(function cleanupRockSpacing(){
+  for(let i=obstacles.length-1;i>=0;i--){
+    const o = obstacles[i];
+    if(!o.solid || o.house || o.doorway) continue;
+    const c = {x:o.x+o.w/2, y:o.y+o.h/2};
+    let tooClose = false;
+    for(const h of houseRects){ if(!rectsClear(o,h,WORLD_GEN.rockClearance)){ tooClose=true; break; } }
+    if(!tooClose){ for(const st of stations){ if(dist(c,st) < 90){ tooClose=true; break; } } }
+    if(!tooClose && dist(c,CAGE) < 110) tooClose = true;
+    if(!tooClose){ for(const g of GATES){ if(dist(c,g) < 130){ tooClose=true; break; } } }
+    if(tooClose) obstacles.splice(i,1);
+  }
+})();
+
+function rectsClear(a, b, gap){
+  return (a.x+a.w+gap < b.x || b.x+b.w+gap < a.x || a.y+a.h+gap < b.y || b.y+b.h+gap < a.y);
+}
+function generateBushes(){
+  const avoid = [
+    ...obstacles.filter(o=>o.solid || o.closet || o.doorway).map(o=>({x:o.x,y:o.y,w:o.w,h:o.h})),
+    ...houseRects,
+    {x:CAGE.x-70,y:CAGE.y-70,w:140,h:140},
+    ...GATES.map(g=>({x:g.x-g.r-30,y:g.y-g.r-30,w:(g.r+30)*2,h:(g.r+30)*2})),
+    ...stations.map(s=>({x:s.x-50,y:s.y-50,w:100,h:100})),
+  ];
+  const placed = [];
+  let attempts = 0;
+  const maxAttempts = WORLD_GEN.bushCount * 250;
+  while(placed.length < WORLD_GEN.bushCount && attempts < maxAttempts){
+    attempts++;
+    const w = rand(WORLD_GEN.bushSizeMin, WORLD_GEN.bushSizeMax);
+    const h = rand(WORLD_GEN.bushSizeMin, WORLD_GEN.bushSizeMax);
+    const x = rand(WORLD_GEN.bushEdgeMargin, WORLD.w-WORLD_GEN.bushEdgeMargin-w);
+    const y = rand(WORLD_GEN.bushEdgeMargin, WORLD.h-WORLD_GEN.bushEdgeMargin-h);
+    const rect = {x,y,w,h};
+    let ok = true;
+    for(const a of avoid){ if(!rectsClear(rect,a,WORLD_GEN.bushMinGap)){ ok=false; break; } }
+    if(ok){ for(const b of placed){ if(!rectsClear(rect,b,WORLD_GEN.bushMinGap)){ ok=false; break; } } }
+    if(ok) placed.push(rect);
+  }
+  return placed;
+}
+generateBushes().forEach(b=> obstacles.push({x:b.x,y:b.y,w:b.w,h:b.h,solid:false,tuftSeed:rand(0,Math.PI*2)}));
+
+const grassDecor = Array.from({length:300}, ()=>({x:rand(10,WORLD.w-10), y:rand(10,WORLD.h-10), r:rand(1,2.6), blade:Math.random()<0.4}));
+const dirtPatches = Array.from({length:58}, ()=>({
+  x:rand(20,WORLD.w-20), y:rand(20,WORLD.h-20), rx:rand(45,110), ry:rand(30,75), rot:rand(0,Math.PI)
+}));
+const fogParticles = Array.from({length:40}, ()=>({
+  x:rand(0,WORLD.w), y:rand(0,WORLD.h), r:rand(40,90),
+  vx:rand(-6,6), vy:rand(-4,4), a:rand(0.02,0.05)
+}));
+
+const fireflies = Array.from({length:64}, ()=>({
+  x:rand(30,WORLD.w-30), y:rand(30,WORLD.h-30),
+  phase:rand(0,Math.PI*2), speed:rand(0.4,0.9),
+  driftAngle:rand(0,Math.PI*2), driftR:rand(18,42),
+  cx:0, cy:0
+}));
+fireflies.forEach(f=>{ f.cx=f.x; f.cy=f.y; });
+function updateFireflies(dt){
+  for(const f of fireflies){
+    f.driftAngle += dt*f.speed*0.5;
+    f.x = f.cx + Math.cos(f.driftAngle)*f.driftR;
+    f.y = f.cy + Math.sin(f.driftAngle*0.7)*f.driftR*0.6;
+  }
+}
+function drawFireflies(){
+  for(const f of fireflies){
+    if(f.x<camera.x-20||f.x>camera.x+VIEW.w+20||f.y<camera.y-20||f.y>camera.y+VIEW.h+20) continue;
+    const tw = 0.4+0.6*Math.sin(Date.now()/500*f.speed+f.phase);
+    if(tw<0.15) continue;
+    ctx.beginPath(); ctx.arc(f.x,f.y,1.6,0,Math.PI*2);
+    ctx.fillStyle=`rgba(210,255,150,${0.5*tw})`; ctx.fill();
+    ctx.beginPath(); ctx.arc(f.x,f.y,4.5,0,Math.PI*2);
+    ctx.fillStyle=`rgba(200,255,140,${0.12*tw})`; ctx.fill();
+  }
+}
+
+// campfire landmarks — purely decorative, non-solid
+const campfires = [];
+(function placeCampfires(){
+  const avoid = [
+    ...obstacles.filter(o=>o.solid||o.closet||o.doorway).map(o=>({x:o.x,y:o.y,w:o.w,h:o.h})),
+    ...houseRects,
+    {x:CAGE.x-90,y:CAGE.y-90,w:180,h:180},
+    ...stations.map(s=>({x:s.x-70,y:s.y-70,w:140,h:140})),
+  ];
+  let attempts=0;
+  while(campfires.length<7 && attempts<1200){
+    attempts++;
+    const p = randomOpenPoint(170);
+    const rect = {x:p.x-34,y:p.y-34,w:68,h:68};
+    let ok=true;
+    for(const a of avoid){ if(!rectsClear(rect,a,70)){ ok=false; break; } }
+    if(ok){ for(const c of campfires){ if(dist(p,c) < 480){ ok=false; break; } } }
+    if(ok) campfires.push({x:p.x,y:p.y, flicker:rand(0,Math.PI*2)});
+  }
+})();
+
+/* ---------- hiding spots (bushes + closets) ---------- */
+const hideSpots = obstacles.filter(o=>!o.solid && !o.doorway).map(o=>({x:o.x+o.w/2, y:o.y+o.h/2, ref:o, claimedBy:null}));
+
+/* ---------- collision & steering (forward declarations used by spawn picker) ---------- */
+function pointBlocked(x,y,pad){
+  return obstacles.some(o=> o.solid && x>o.x-pad && x<o.x+o.w+pad && y>o.y-pad && y<o.y+o.h+pad);
+}
+
+/* ---------- random spawn placement ---------- */
+function randomOpenPoint(margin){
+  margin = margin===undefined? 90 : margin;
+  for(let i=0;i<400;i++){
+    const x = rand(margin, WORLD.w-margin);
+    const y = rand(margin, WORLD.h-margin);
+    if(!pointBlocked(x,y,42)) return {x,y};
+  }
+  return {x:WORLD.w/2, y:WORLD.h/2};
+}
+function pickSpawnPoints(){
+  const killerSpawn = randomOpenPoint(140);
+  const MIN_SEPARATION = 1450;
+  let survivorSpawn = null;
+  for(let i=0;i<300;i++){
+    const cand = randomOpenPoint(140);
+    if(dist(cand, killerSpawn) >= MIN_SEPARATION){ survivorSpawn = cand; break; }
+  }
+  if(!survivorSpawn){
+    let best=null, bd=-1;
+    for(let i=0;i<60;i++){ const cand=randomOpenPoint(140); const d=dist(cand,killerSpawn); if(d>bd){bd=d;best=cand;} }
+    survivorSpawn = best || {x:WORLD.w/2,y:WORLD.h/2};
+  }
+  return {killerSpawn, survivorSpawn};
+}
+const SPAWN = pickSpawnPoints();
+
+/* ---------- entities ---------- */
+const COLORS = ['#7fd6e8','#e08bd0','#9be08b','#e8c877'];
+const CHARACTER_CLASSES = [
+  {key:'medic', name:'Medic', desc:'Frees caged allies noticeably faster and always answers the call first.'},
+  {key:'scout', name:'Scout', desc:'Reveals more of the map while moving, and can tag the killer to reveal it to everyone.'},
+  {key:'engineer', name:'Engineer', desc:'Cracks consoles a round faster.'},
+  {key:'runner', name:'Runner', desc:'Sprints longer before tiring out, and simply moves quicker under pressure.'},
+];
+const KILLER_CLASSES = [
+  {key:'brute', name:'Brute', desc:'Faster at all times, and the only class who can Lunge — a short, committed burst of speed to close a chase.'},
+  {key:'stalker', name:'Stalker', desc:'Moves and breathes quietly enough that survivors need to be much closer to notice it, and can Vanish for a few seconds to close in unseen.'},
+  {key:'trapper', name:'Trapper', desc:'Can set bear traps that snare any survivor who steps on one.'},
+  {key:'reaper', name:'Reaper', desc:'Bloodlust builds twice as fast, and gets Soul Snatch — cage a survivor, then trigger a burst of speed.'},
+];
+function makeSurvivor(id,x,y,isPlayer){
+  const courage = isPlayer ? 1 : rand(0.7, 1.3);
+  const classKey = (CHARACTER_CLASSES[id]||{}).key || null;
+  const runnerBonus = classKey==='runner' ? 0.15 : 0;
+  return {
+    id, x, y, r:11, baseSpeed: 2.8 + (isPlayer?0:rand(-0.12,0.12)) + runnerBonus, color:COLORS[id], isPlayer,
+    classKey,
+    state:'active', vx:0, vy:0, crouch:false, facing:0, sprinting:false,
+    target:null, mode:'seek', _retarget:0, _rescueT:0, prevInBush:false, _bushCheckTimer:0,
+    panicking:false, _panicTimer:0, hiding:false, hideSpot:null, _hideExit:0, _doorCooldown:0,
+    wanderGoal:null, rescuerId:null, _lastSpottedTimer:0, _closetWitnessTimer:0, _wasInCloset:false,
+    _prevInCloset:false, _stepAcc:0, _panTimer:0, _exposedTimer:0,
+    _peakExposed:0, adrenalineTimer:0, snareTimer:0,
+    courage, panicRadius: 130 + (1.3-courage)*100, rescueEagerness: isPlayer?1:rand(0.75,1.3),
+    upgradeSpeedMult:1, upgradeStaminaDrainMult:1, upgradeStaminaRegenMult:1, upgradeSprintMult:1,
+    upgradeStealthMult:1, upgradeConsoleRoundDiscount:0, upgradeBloodlustResistMult:1,
+    upgradeRevealGates:false, upgradeCrouchNoSlow:false, hasSecondWind:false, _shieldTimer:0,
+    medicTraumaKit:false, medicInstantRescue:false, scoutTagRangeMult:1, engineerMasterKey:false,
+    runnerStaminaFloor:0
+  };
+}
+const survivors = [
+  makeSurvivor(0, SPAWN.survivorSpawn.x, SPAWN.survivorSpawn.y, true),
+  makeSurvivor(1, SPAWN.survivorSpawn.x-72, SPAWN.survivorSpawn.y+30, false),
+  makeSurvivor(2, SPAWN.survivorSpawn.x+72, SPAWN.survivorSpawn.y+30, false),
+  makeSurvivor(3, SPAWN.survivorSpawn.x, SPAWN.survivorSpawn.y-44, false),
+];
+let player = survivors[0];
+
+const patrolNodes = [...stations.map(s=>({x:s.x,y:s.y})), {x:CAGE.x,y:CAGE.y}, ...houseDoors];
+const wanderNodes = [
+  ...houseDoors, ...stations.map(s=>({x:s.x,y:s.y})),
+  {x:WORLD.w*0.12,y:WORLD.h*0.12}, {x:WORLD.w*0.5,y:WORLD.h*0.08}, {x:WORLD.w*0.88,y:WORLD.h*0.12},
+  {x:WORLD.w*0.08,y:WORLD.h*0.5}, {x:WORLD.w*0.5,y:WORLD.h*0.5}, {x:WORLD.w*0.92,y:WORLD.h*0.5},
+  {x:WORLD.w*0.12,y:WORLD.h*0.9}, {x:WORLD.w*0.5,y:WORLD.h*0.92}, {x:WORLD.w*0.88,y:WORLD.h*0.9},
+  {x:WORLD.w*0.3,y:WORLD.h*0.3}, {x:WORLD.w*0.7,y:WORLD.h*0.3}, {x:WORLD.w*0.3,y:WORLD.h*0.7}, {x:WORLD.w*0.7,y:WORLD.h*0.7},
+];
+let _killerStartPatrolIdx = 0, _killerStartD = Infinity;
+patrolNodes.forEach((n,i)=>{ const d=dist(SPAWN.killerSpawn,n); if(d<_killerStartD){ _killerStartD=d; _killerStartPatrolIdx=i; } });
+const killer = {
+  x:SPAWN.killerSpawn.x, y:SPAWN.killerSpawn.y, r:15, patrolSpeed:2.3, chaseSpeed:2.92,
+  state:'patrol', target:null, waypoint:patrolNodes[_killerStartPatrolIdx], patrolIdx:_killerStartPatrolIdx,
+  searchTimer:0, lastSeen:null, cooldown:0, vx:0, vy:0, facing:0, _stepAcc:0,
+  inspecting:false, inspectTimer:0, inspectTarget:null,
+  chaseTime:0, bloodlustMult:1, _bloodlustWarned:false, _bloodlustWarned2:false, isPlayer:false, classKey:null,
+  lungeCooldown:0, _lungeTimer:0, trapCooldown:0, trapsRemaining:3,
+  soulSnatchReady:false, soulSnatchWindow:0, soulSnatchTimer:0,
+  cloakCooldown:0, cloakTimer:0,
+  upgradeSpeedMult:1, upgradeLungeCooldownMult:1, upgradeLungeDurationMult:1, upgradeCatchCooldownMult:1,
+  upgradeDetectMult:1, upgradeBloodlustRateMult:1, upgradeCatchTimeMult:1, upgradeCatchRadiusMult:1,
+  upgradeNightVision:false, bruteBerserker:false, reaperFeast:false
+};
+
+const camera = {x:0, y:0};
+
+let solvedCount = 0;
+let gatesOpen = false;
+let escapedCount = 0;
+let timeLeft = 360;
+let gameOver = false;
+let gameStarted = false;
+let puzzleActive = false;
+let heartbeatTimer = 0.6;
+let controlMode = 'pc';
+let dangerFlash = 0;
+let wasChasingPlayer = false;
+let ambientTimer = rand(14,30);
+let lastMilestoneToasted = 0;
+let playerStamina = 1;
+let cagedReminderTimer = 0;
+let sprintToggleOn = false;
+let prevSpaceHeld = false;
+let staminaRegenDelay = 0;
+let escapeOverlayShown = false;
+let playerRole = 'survivor';
+let playerCharacterIndex = 0;
+let playerKillerClassIndex = 0;
+let playerIsKiller = false;
+let killerTagMeter = 0;
+let killerTagTimer = 0;
+let prevKillerLungeHeld = false;
+let prevKillerTrapHeld = false;
+let bearTraps = [];
+let shakeTime = 0, shakeMag = 0;
+function triggerShake(mag, dur){ shakeTime = Math.max(shakeTime, dur); shakeMag = Math.max(shakeMag, mag); }
+
+/* ---------- Stalker class constants ----------
+   Passive: "Silent Tread" — a Stalker moves and breathes quietly enough
+   that survivors (AI companions, and the killer-facing systems that check
+   line-of-sight/proximity) need to be noticeably closer before they
+   register it at all, versus any other class.
+   Ability (Space/Act, on a cooldown): "Vanish" — the Stalker fades almost
+   entirely from notice for a few seconds and picks up a burst of speed,
+   letting it close the last stretch of distance before anyone realizes
+   it's there. Needs to recharge before it can be used again. ---------- */
+const STALKER_PASSIVE_DETECT_MULT = 0.6;
+const STALKER_CLOAK_DETECT_MULT = 0.15;
+const STALKER_CLOAK_DURATION = 4;
+const STALKER_CLOAK_COOLDOWN = 16;
+const STALKER_CLOAK_SPEED_MULT = 1.22;
+function stalkerDetectMult(){
+  if(killer.classKey!=='stalker') return 1;
+  return killer.cloakTimer>0 ? STALKER_CLOAK_DETECT_MULT : STALKER_PASSIVE_DETECT_MULT;
+}
+
+/* ---------- upgrade-card catch interactions ---------- */
+function tryConsumeSecondWind(s){
+  if(s.hasSecondWind){
+    s.hasSecondWind = false;
+    s.adrenalineTimer = Math.max(s.adrenalineTimer, 3.5);
+    s._exposedTimer = 0;
+    toast('Second Wind — you break free at the last second!', '#ff8b7a');
+    sfx.rescued(); if(s.isPlayer) vibrate([30,20,30]);
+    spawnBurst(s.x,s.y,{count:20,colors:['#ff8b7a','#ffe0b3'],speed:130,life:0.7,size:3});
+    return true;
+  }
+  return false;
+}
+function isShielded(s){ return (s._shieldTimer||0) > 0; }
+function resetBloodlustAfterCatch(){
+  if(killer.reaperFeast){
+    killer.chaseTime = 6;
+    killer.bloodlustMult = clamp(Math.pow(1.05, 6), 1, 2.0);
+  } else {
+    killer.chaseTime = 0; killer.bloodlustMult = 1;
+  }
+  killer._bloodlustWarned = false; killer._bloodlustWarned2 = false;
+}
+
+/* ---------- killer class balance helpers ---------- */
+function killerPlayerSpeedMult(){
+  let m = 1.5;
+  if(killer.classKey==='brute') m *= 1.16;
+  if(killer.classKey==='stalker' && killer.cloakTimer>0) m *= STALKER_CLOAK_SPEED_MULT;
+  m *= (killer.upgradeSpeedMult||1);
+  return m;
+}
+function killerRampMult(){
+  return difficultyRampMult();
+}
+function killerBloodlustBuildRate(){
+  let m = (killer.isPlayer && killer.classKey==='reaper') ? 2 : 1;
+  return m * (killer.upgradeBloodlustRateMult||1);
+}
+function killerCatchRadiusMult(){
+  let m = killer.isPlayer ? 1.15 : 1;
+  if(killer.isPlayer && killer.classKey==='trapper') m *= 1.3;
+  return m * (killer.upgradeCatchRadiusMult||1);
+}
+function killerCatchTimeMult(){
+  let m = killer.isPlayer ? 0.85 : 1;
+  if(killer.isPlayer && killer.classKey==='trapper') m *= 0.85;
+  return m * (killer.upgradeCatchTimeMult||1);
+}
+function killerCatchCooldown(){
+  let base;
+  if(!killer.isPlayer) base = 1.2;
+  else if(killer.classKey==='trapper') base = 0.55;
+  else base = 0.85;
+  return base * (killer.upgradeCatchCooldownMult||1);
+}
+
+/* ---------- Reaper's Soul Snatch ----------
+   A human killer who picked Reaper gets no Lunge — instead, caging a
+   survivor arms a short window (a few seconds) during which pressing the
+   same Space / Act button triggers Soul Snatch: a burst of speed to close
+   the distance on whoever's left before they can regroup. If the window
+   expires unused, it's gone until the next catch. ---------- */
+function armSoulSnatch(){
+  if(killer.classKey!=='reaper') return;
+  killer.soulSnatchReady = true;
+  killer.soulSnatchWindow = 5;
+  toast('Soul Snatch ready — hit Space / Act for a burst of speed!', '#ff5b4d');
+}
+
+/* ---------- bear traps (Trapper mechanic) ----------
+   A human killer who picked the Trapper class can drop a limited number of
+   snares around the map (F on PC, a dedicated Trap button on mobile). Any
+   survivor — human or AI — who steps on an armed trap gets snared: rooted in
+   place for a few seconds, unable to sprint, and the trap itself calls out
+   its position to the killer so a laid trap is a genuine tool rather than a
+   set-and-forget gimmick. */
+const TRAP_MAX = 3, TRAP_ARM_DELAY = 0.6, TRAP_SNARE_DURATION = 3.2, TRAP_COOLDOWN = 3.5, TRAP_RADIUS = 16;
+function tryPlaceTrap(){
+  if(!killer.isPlayer || killer.classKey!=='trapper') return;
+  if(killer.trapCooldown>0 || killer.trapsRemaining<=0) return;
+  bearTraps.push({x:killer.x+Math.cos(killer.facing)*22, y:killer.y+Math.sin(killer.facing)*22, armTimer:TRAP_ARM_DELAY, sprung:false});
+  killer.trapsRemaining--;
+  killer.trapCooldown = TRAP_COOLDOWN;
+  toast(`Trap set (${killer.trapsRemaining} left)`, 'var(--puzzle)');
+  sfx.trapSet();
+}
+function updateTraps(dt){
+  for(let i=bearTraps.length-1;i>=0;i--){
+    const tr = bearTraps[i];
+    if(tr.armTimer>0){ tr.armTimer -= dt; continue; }
+    if(tr.sprung){ tr.life = (tr.life||1.2) - dt; if(tr.life<=0) bearTraps.splice(i,1); continue; }
+    for(const s of survivors){
+      if(s.state!=='active' || s.snareTimer>0) continue;
+      if(dist(s,tr) < TRAP_RADIUS+s.r){
+        s.snareTimer = TRAP_SNARE_DURATION;
+        tr.sprung = true; tr.life = 1.2;
+        toast(`Survivor ${s.id+1} caught in a trap!`, 'var(--danger)');
+        sfx.trapSnap(); if(s.isPlayer) vibrate([60,30,60]);
+        spawnBurst(tr.x,tr.y,{count:14,colors:['#c1443c','#5a2a24'],speed:90,life:0.5,size:2.6});
+        killer.lastSeen = {x:tr.x,y:tr.y};
+        if(killer.state!=='chase'){ killer.state='search'; killer.searchTimer=5; killer.searchPoints=[{x:tr.x,y:tr.y}]; killer.searchIdx=0; }
+        break;
+      }
+    }
+  }
+}
+function drawTraps(){
+  for(const tr of bearTraps){
+    if(tr.x<camera.x-20||tr.x>camera.x+VIEW.w+20||tr.y<camera.y-20||tr.y>camera.y+VIEW.h+20) continue;
+    ctx.save();
+    ctx.translate(tr.x,tr.y);
+    if(tr.sprung){
+      ctx.strokeStyle='#c1443c'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(-9,-9); ctx.lineTo(9,9); ctx.moveTo(9,-9); ctx.lineTo(-9,9); ctx.stroke();
+    } else {
+      const armed = tr.armTimer<=0;
+      ctx.globalAlpha = killer.isPlayer ? (armed?0.9:0.4) : 0; // traps are invisible to anyone but the killer who set them
+      ctx.beginPath(); ctx.arc(0,0,TRAP_RADIUS,0,Math.PI*2);
+      ctx.fillStyle='#1c1310'; ctx.fill();
+      ctx.strokeStyle= armed? '#c1443c' : '#5a4020'; ctx.lineWidth=2; ctx.stroke();
+      ctx.strokeStyle='#8a8a8a'; ctx.lineWidth=1.4;
+      for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*TRAP_RADIUS*0.85,Math.sin(a)*TRAP_RADIUS*0.85); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- killer footprint trail (visual tension during a chase) ---------- */
+const killerFootprints = [];
+const FOOT_STEP_DIST = 30, FOOT_LIFE = 5.5;
+let killerFootAcc = 0;
+function updateFootprints(dt){
+  for(let i=killerFootprints.length-1;i>=0;i--){
+    killerFootprints[i].life -= dt;
+    if(killerFootprints[i].life<=0) killerFootprints.splice(i,1);
+  }
+  if(killer.state!=='chase') return;
+  const mv = Math.hypot(killer.vx,killer.vy);
+  killerFootAcc += mv;
+  if(killerFootAcc > FOOT_STEP_DIST){
+    killerFootAcc = 0;
+    const perp = killer.facing + Math.PI/2;
+    for(const side of [-1,1]){
+      killerFootprints.push({
+        x: killer.x + Math.cos(perp)*4*side - Math.cos(killer.facing)*6,
+        y: killer.y + Math.sin(perp)*4*side - Math.sin(killer.facing)*6,
+        rot: killer.facing, life: FOOT_LIFE, maxLife: FOOT_LIFE
+      });
+    }
+    if(killerFootprints.length>60) killerFootprints.splice(0, killerFootprints.length-60);
+  }
+}
+function drawFootprints(){
+  for(const f of killerFootprints){
+    if(f.x<camera.x-20||f.x>camera.x+VIEW.w+20||f.y<camera.y-20||f.y>camera.y+VIEW.h+20) continue;
+    const t = clamp(f.life/f.maxLife,0,1);
+    ctx.save();
+    ctx.translate(f.x,f.y); ctx.rotate(f.rot);
+    ctx.fillStyle = `rgba(20,10,8,${0.35*t})`;
+    ctx.beginPath(); ctx.ellipse(0,0,2.6,4.4,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* ---------- difficulty ramp ---------- */
+function difficultyRampMult(){
+  const elapsed = 360 - timeLeft;
+  return 1 + clamp(elapsed/360, 0, 1) * 0.15;
+}
+let rampWarned50 = false, rampWarned80 = false;
+
+/* ---------- adrenaline ---------- */
+const ADRENALINE_TRIGGER = 0.5, ADRENALINE_DURATION = 4.5;
+function updateAdrenaline(dt){
+  for(const s of survivors){
+    if(s.adrenalineTimer>0) s.adrenalineTimer = Math.max(0, s.adrenalineTimer-dt);
+    const et = s._exposedTimer||0;
+    s._peakExposed = Math.max(s._peakExposed||0, et);
+    if(et<=0 && (s._peakExposed||0) > 0){
+      if(s._peakExposed >= ADRENALINE_TRIGGER && s.state==='active' && s.adrenalineTimer<=0){
+        s.adrenalineTimer = ADRENALINE_DURATION;
+        if(s.isPlayer){ toast('Adrenaline rush — you feel faster!', '#ff8b7a'); }
+      }
+      s._peakExposed = 0;
+    }
+  }
+}
+function updateSnares(dt){
+  for(const s of survivors){
+    if(s.snareTimer>0){ s.snareTimer = Math.max(0, s.snareTimer-dt); }
+  }
+}
+
+/* ---------- minimap fog of war ---------- */
+const FOG_COLS = 46, FOG_ROWS = Math.max(1, Math.round(FOG_COLS*WORLD.h/WORLD.w));
+const fogGrid = new Uint8Array(FOG_COLS*FOG_ROWS);
+function revealFogAround(px,py,radiusCells){
+  const gx = clamp(Math.floor(px/WORLD.w*FOG_COLS),0,FOG_COLS-1);
+  const gy = clamp(Math.floor(py/WORLD.h*FOG_ROWS),0,FOG_ROWS-1);
+  for(let dy=-radiusCells; dy<=radiusCells; dy++){
+    for(let dx=-radiusCells; dx<=radiusCells; dx++){
+      if(dx*dx+dy*dy > radiusCells*radiusCells) continue;
+      const nx=gx+dx, ny=gy+dy;
+      if(nx<0||ny<0||nx>=FOG_COLS||ny>=FOG_ROWS) continue;
+      fogGrid[ny*FOG_COLS+nx]=1;
+    }
+  }
+}
+function updateFogOfWar(){
+  if(playerIsKiller) return; // the killer gets no minimap at all — nothing to reveal
+  const focus = viewFocus();
+  const scoutBonus = (!playerIsKiller && player.classKey==='scout') ? 1 : 0;
+  revealFogAround(focus.x,focus.y, (isSpectating()?5:3) + scoutBonus);
+  for(const s of survivors){
+    if(s.state==='active' && !s.isPlayer && s.classKey==='scout'){
+      revealFogAround(s.x, s.y, 3);
+    }
+  }
+}
+
+/* ---------- scout tracking: any active scout (human or AI) who gets close
+   enough to the killer with a clean line of sight is quietly reading its
+   trail. Sustain that for a couple of seconds and the killer gets "tagged" —
+   its position is revealed to the whole survivor team for a while,
+   regardless of who is actually being controlled or watched. ---------- */
+const SCOUT_TAG_RANGE = 300;
+const SCOUT_TAG_METER_NEEDED = 2.6;
+const SCOUT_TAG_DURATION = 14;
+function updateScoutTracking(dt){
+  if(playerIsKiller){ killerTagMeter=0; killerTagTimer=Math.max(0,killerTagTimer-dt); return; }
+  let building = false;
+  for(const s of survivors){
+    if(s.state!=='active' || s.classKey!=='scout') continue;
+    if(dist(s,killer) < SCOUT_TAG_RANGE*(s.scoutTagRangeMult||1)*stalkerDetectMult() && !blockedLine(s,killer)){
+      killerTagMeter += dt;
+      building = true;
+    }
+  }
+  if(!building) killerTagMeter = Math.max(0, killerTagMeter - dt*0.6);
+  if(killerTagTimer<=0 && killerTagMeter >= SCOUT_TAG_METER_NEEDED){
+    killerTagMeter = 0;
+    killerTagTimer = SCOUT_TAG_DURATION;
+    toast('Scout tagged the killer — its position is revealed to everyone!', '#9be08b');
+    sfx.tag();
+  }
+  if(killerTagTimer>0) killerTagTimer = Math.max(0, killerTagTimer-dt);
+}
+
+/* ---------- console-crack killer reveal: any Scout — human or AI companion
+   — who cracks a console reads the relay's residual ping well enough to
+   backtrace the killer's position. This instantly locks the killer's
+   position on the compass arrows and minimap for a full minute, visible to
+   the whole survivor team (not just whichever survivor happens to be
+   focused), and stacks with (and refreshes) the regular proximity tag
+   above. Only Scouts get this — everyone else who cracks a console just
+   gets the gates/progress reward. ---------- */
+const PUZZLE_REVEAL_DURATION_SCOUT = 60;
+function triggerPuzzleKillerReveal(solverClassKey){
+  if(playerIsKiller) return;
+  if(solverClassKey!=='scout') return; // only Scouts can read the relay ping
+  killerTagTimer = Math.max(killerTagTimer, PUZZLE_REVEAL_DURATION_SCOUT);
+  toast('Scout reads the relay clean — killer tracked for everyone, a full minute!', '#9be08b');
+  sfx.tag();
+}
+
+/* ---------- spectate mode ---------- */
+let spectateTarget = null;
+function spectateCandidates(){
+  const list = [];
+  survivors.forEach(s=>{ if(!s.isPlayer && (s.state==='active'||s.state==='caged')) list.push({kind:'survivor', id:s.id}); });
+  list.push({kind:'killer'});
+  return list;
+}
+function spectateEntity(t){
+  if(!t) return player;
+  if(t.kind==='killer') return killer;
+  return survivors[t.id];
+}
+function spectateLabel(t){
+  if(!t) return '—';
+  if(t.kind==='killer') return 'The Killer';
+  return 'Survivor '+(t.id+1);
+}
+function ensureSpectateTarget(){
+  const cands = spectateCandidates();
+  if(!cands.length){ spectateTarget=null; return; }
+  if(!spectateTarget || !cands.some(c=> c.kind===spectateTarget.kind && c.id===spectateTarget.id)){
+    spectateTarget = cands.find(c=>c.kind==='survivor') || cands[0];
+  }
+}
+function cycleSpectate(dir){
+  const cands = spectateCandidates();
+  if(!cands.length) return;
+  let idx = cands.findIndex(c=> spectateTarget && c.kind===spectateTarget.kind && c.id===spectateTarget.id);
+  idx = (idx + dir + cands.length) % cands.length;
+  spectateTarget = cands[idx];
+}
+function isSpectating(){ return !playerIsKiller && player.state==='escaped' && !gameOver; }
+function viewFocus(){ if(playerIsKiller) return killer; return isSpectating() ? spectateEntity(spectateTarget) : player; }
+document.getElementById('specPrev').addEventListener('click', ()=> cycleSpectate(-1));
+document.getElementById('specNext').addEventListener('click', ()=> cycleSpectate(1));
+function updateSpectateUI(){
+  const bar = document.getElementById('spectateBar');
+  if(isSpectating()){
+    ensureSpectateTarget();
+    bar.classList.add('show');
+    document.getElementById('specName').textContent = spectateLabel(spectateTarget);
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+function showEscapeOverlay(){
+  if(escapeOverlayShown || gameOver) return;
+  const anyoneElseActive = survivors.some(s=>s.state==='active' && !s.isPlayer);
+  if(!anyoneElseActive) return;
+  escapeOverlayShown = true;
+  const allies = escapedCount>=2;
+  document.getElementById('escapeTitle').textContent = allies ? 'Free of the woods.' : 'Out — but is anyone else?';
+  document.getElementById('escapeText').textContent = allies
+    ? 'You made it out with company. Watch the rest of the night unfold, or start a fresh run right now.'
+    : 'You made it out, but no one else has yet. Keep watching to see who else escapes — or start over.';
+  document.getElementById('escapeOverlay').classList.add('show');
+}
+document.getElementById('btnEscapeRestart').addEventListener('click', ()=> location.reload());
+document.getElementById('btnEscapeSpectate').addEventListener('click', ()=>{
+  document.getElementById('escapeOverlay').classList.remove('show');
+  toast('Spectating the rest of the night — use ◀ ▶ or Tab to switch.', 'var(--moon)');
+});
+
+/* ---------- particle vfx system ---------- */
+const particles = [];
+function spawnBurst(x,y,opts){
+  opts = opts||{};
+  const count = opts.count||14;
+  const colors = opts.colors||['#e3a857'];
+  const speed = opts.speed||90;
+  const life = opts.life||0.7;
+  const size = opts.size||3;
+  const gravity = opts.gravity||0;
+  const spread = opts.spread===undefined? Math.PI*2 : opts.spread;
+  const baseAngle = opts.angle||0;
+  for(let i=0;i<count;i++){
+    const ang = baseAngle + (Math.random()-0.5)*spread;
+    const spd = speed*(0.4+Math.random()*0.8);
+    particles.push({
+      x, y, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd,
+      life: life*(0.7+Math.random()*0.6), maxLife: life,
+      size: size*(0.6+Math.random()*0.8),
+      color: colors[Math.floor(Math.random()*colors.length)],
+      gravity, shape: opts.shape||'dot', fade: opts.fade!==false
+    });
+  }
+}
+function updateParticles(dt){
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.life -= dt;
+    if(p.life<=0){ particles.splice(i,1); continue; }
+    p.vy += (p.gravity||0)*dt;
+    p.x += p.vx*dt; p.y += p.vy*dt;
+    p.vx *= (1-Math.min(1,dt*1.2));
+    p.vy *= (1-Math.min(1,dt*1.2));
+  }
+}
+function drawParticles(){
+  for(const p of particles){
+    if(p.x<camera.x-40||p.x>camera.x+VIEW.w+40||p.y<camera.y-40||p.y>camera.y+VIEW.h+40) continue;
+    const t = clamp(p.life/p.maxLife,0,1);
+    ctx.save();
+    ctx.globalAlpha = p.fade? t : 1;
+    if(p.shape==='spark'){
+      ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(1,p.size*0.5);
+      ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-p.vx*0.03,p.y-p.vy*0.03); ctx.stroke();
+    } else {
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.size*t+0.4,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- background stars (screen space) ---------- */
+const stars = Array.from({length:70}, ()=>({x:rand(0,VIEW.w), y:rand(0,VIEW.h*0.55), r:rand(0.4,1.6), phase:rand(0,Math.PI*2), speed:rand(0.6,1.8)}));
+function drawStars(){
+  for(const s of stars){
+    const tw = 0.5+0.5*Math.sin(Date.now()/1000*s.speed + s.phase);
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fillStyle = `rgba(210,230,245,${0.15+0.55*tw})`;
+    ctx.fill();
+  }
+}
+
+/* ---------- input ---------- */
+const keys = {};
+let touchInteractHeld = false, touchCrouch = false;
+function vibrate(pattern){
+  if(controlMode==='mobile' && navigator.vibrate){ try{ navigator.vibrate(pattern); }catch(e){} }
+}
+let prevEHeld = false;
+let prevQHeld = false, prevTabHeld = false;
+window.addEventListener('keydown', e=>{
+  keys[e.key.toLowerCase()] = true;
+  if(puzzleActive && e.key.toLowerCase()==='escape') closePuzzle();
+  if(['arrowup','arrowdown','arrowleft','arrowright',' ','tab'].includes(e.key.toLowerCase())) e.preventDefault();
+});
+window.addEventListener('keyup', e=> keys[e.key.toLowerCase()] = false );
+
+const joyVector = {x:0,y:0,active:false};
+const joyBase = document.getElementById('joyBase');
+const joyKnob = document.getElementById('joyKnob');
+let joyPointerId = null;
+function joyCenter(){ const r=joyBase.getBoundingClientRect(); return {x:r.left+r.width/2, y:r.top+r.height/2, radius:r.width/2}; }
+joyBase.addEventListener('pointerdown', e=>{ joyPointerId=e.pointerId; joyVector.active=true; joyBase.setPointerCapture(e.pointerId); updateJoy(e); });
+joyBase.addEventListener('pointermove', e=>{ if(e.pointerId===joyPointerId) updateJoy(e); });
+function endJoy(e){ if(e.pointerId!==joyPointerId) return; joyPointerId=null; joyVector.active=false; joyVector.x=0; joyVector.y=0; joyKnob.style.transform='translate(0px,0px)'; }
+joyBase.addEventListener('pointerup', endJoy);
+joyBase.addEventListener('pointercancel', endJoy);
+function updateJoy(e){
+  const c = joyCenter();
+  let dx=e.clientX-c.x, dy=e.clientY-c.y;
+  const d=Math.hypot(dx,dy), max=c.radius;
+  if(d>max){ dx=dx/d*max; dy=dy/d*max; }
+  joyKnob.style.transform=`translate(${dx}px,${dy}px)`;
+  joyVector.x=dx/max; joyVector.y=dy/max;
+}
+const btnCrouchT = document.getElementById('btnCrouchT');
+btnCrouchT.addEventListener('pointerdown', e=>{
+  touchCrouch = !touchCrouch;
+  btnCrouchT.classList.toggle('active-state', touchCrouch);
+});
+const btnSprintT = document.getElementById('btnSprintT');
+btnSprintT.addEventListener('pointerdown', e=>{
+  sprintToggleOn = !sprintToggleOn;
+  btnSprintT.classList.toggle('active-state', sprintToggleOn);
+});
+const btnInteractT = document.getElementById('btnInteractT');
+btnInteractT.addEventListener('pointerdown', e=>{ touchInteractHeld=true; btnInteractT.setPointerCapture(e.pointerId); });
+btnInteractT.addEventListener('pointerup', ()=> touchInteractHeld=false);
+btnInteractT.addEventListener('pointercancel', ()=> touchInteractHeld=false);
+// dedicated mobile Trap button — only shown/used for a human Trapper killer
+const btnTrapT = document.getElementById('btnTrapT');
+if(btnTrapT){ btnTrapT.addEventListener('pointerdown', ()=>{ tryPlaceTrap(); }); }
+
+/* ---------- collision & steering ---------- */
+function resolveObstacles(e){
+  for(const o of obstacles){
+    if(!o.solid) continue;
+    const cx = clamp(e.x, o.x, o.x+o.w);
+    const cy = clamp(e.y, o.y, o.y+o.h);
+    const dx = e.x-cx, dy = e.y-cy;
+    const d = Math.hypot(dx,dy);
+    if(d < e.r && d > 0.0001){ const push=(e.r-d); e.x+=dx/d*push; e.y+=dy/d*push; }
+    else if(d===0){ e.x += e.r; }
+  }
+  e.x = clamp(e.x, e.r, WORLD.w-e.r);
+  e.y = clamp(e.y, e.r, WORLD.h-e.r);
+}
+function blockedLine(a,b){
+  const steps=7;
+  for(let i=1;i<steps;i++){
+    const t=i/steps;
+    const px=a.x+(b.x-a.x)*t, py=a.y+(b.y-a.y)*t;
+    for(const o of obstacles){
+      if(!o.solid && !(o.doorway && o.blockTimer>0)) continue;
+      if(px>o.x-3 && px<o.x+o.w+3 && py>o.y-3 && py<o.y+o.h+3) return true;
+    }
+  }
+  return false;
+}
+function steerMove(entity, goal, speed, dt, ease){
+  const ddx = goal.x-entity.x, ddy = goal.y-entity.y;
+  const dlen = Math.hypot(ddx,ddy);
+  let desiredAngle = entity.facing||0;
+  if(dlen>1){
+    desiredAngle = Math.atan2(ddy,ddx);
+    const lookahead = entity.r+26;
+    const offsets=[0,-0.35,0.35,-0.7,0.7,-1.1,1.1,-1.6,1.6,-2.2,2.2,Math.PI];
+    for(const off of offsets){
+      const ang = desiredAngle+off;
+      const tx = entity.x+Math.cos(ang)*lookahead, ty = entity.y+Math.sin(ang)*lookahead;
+      if(!pointBlocked(tx,ty,entity.r*0.8)){ desiredAngle=ang; break; }
+    }
+  } else { speed = 0; }
+  const dvx = Math.cos(desiredAngle)*speed, dvy = Math.sin(desiredAngle)*speed;
+  const f = ease===undefined? Math.min(1, dt*10) : ease;
+  entity.vx += (dvx-entity.vx)*f;
+  entity.vy += (dvy-entity.vy)*f;
+  entity.x += entity.vx; entity.y += entity.vy;
+  if(Math.hypot(entity.vx,entity.vy)>0.2) entity.facing = Math.atan2(entity.vy,entity.vx);
+}
+function inBush(pt){ return obstacles.some(o=>!o.solid && !o.doorway && pt.x>o.x && pt.x<o.x+o.w && pt.y>o.y && pt.y<o.y+o.h); }
+function coverObstacleAt(pt){ return obstacles.find(o=>!o.solid && !o.doorway && pt.x>o.x && pt.x<o.x+o.w && pt.y>o.y && pt.y<o.y+o.h) || null; }
+function isConcealed(e){
+  const cov = coverObstacleAt(e);
+  if(!cov) return false;
+  return cov.closet ? true : !!e.crouch;
+}
+
+/* ---------- navigation grid + A* pathfinding ---------- */
+const GRID_SIZE = 22;
+const NAV_PAD = 13;
+const gridCols = Math.ceil(WORLD.w/GRID_SIZE);
+const gridRows = Math.ceil(WORLD.h/GRID_SIZE);
+const navBlocked = new Uint8Array(gridCols*gridRows);
+
+function cellSolidCheck(cx,cy,pad){
+  for(const o of obstacles){
+    if(!o.solid) continue;
+    if(cx>o.x-pad && cx<o.x+o.w+pad && cy>o.y-pad && cy<o.y+o.h+pad) return true;
+  }
+  return false;
+}
+function buildNavGrid(){
+  for(let gy=0; gy<gridRows; gy++){
+    for(let gx=0; gx<gridCols; gx++){
+      const cx = gx*GRID_SIZE+GRID_SIZE/2, cy = gy*GRID_SIZE+GRID_SIZE/2;
+      navBlocked[gy*gridCols+gx] = cellSolidCheck(cx,cy,NAV_PAD) ? 1 : 0;
+    }
+  }
+}
+buildNavGrid();
+function refreshNavCellsNear(rx,ry,rw,rh){
+  const x0 = clamp(Math.floor((rx-NAV_PAD)/GRID_SIZE),0,gridCols-1);
+  const x1 = clamp(Math.floor((rx+rw+NAV_PAD)/GRID_SIZE),0,gridCols-1);
+  const y0 = clamp(Math.floor((ry-NAV_PAD)/GRID_SIZE),0,gridRows-1);
+  const y1 = clamp(Math.floor((ry+rh+NAV_PAD)/GRID_SIZE),0,gridRows-1);
+  for(let gy=y0; gy<=y1; gy++){
+    for(let gx=x0; gx<=x1; gx++){
+      const cx = gx*GRID_SIZE+GRID_SIZE/2, cy = gy*GRID_SIZE+GRID_SIZE/2;
+      navBlocked[gy*gridCols+gx] = cellSolidCheck(cx,cy,NAV_PAD) ? 1 : 0;
+    }
+  }
+}
+function cellBlocked(cx,cy){
+  if(cx<0||cy<0||cx>=gridCols||cy>=gridRows) return true;
+  return navBlocked[cy*gridCols+cx]===1;
+}
+function nearestFreeCell(cx,cy){
+  if(!cellBlocked(cx,cy)) return {cx,cy};
+  for(let r=1; r<14; r++){
+    for(let dy=-r; dy<=r; dy++){
+      for(let dx=-r; dx<=r; dx++){
+        if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
+        const nx=cx+dx, ny=cy+dy;
+        if(!cellBlocked(nx,ny)) return {cx:nx,cy:ny};
+      }
+    }
+  }
+  return {cx,cy};
+}
+function hasLineOfSight(a,b,pad){
+  const d = dist(a,b);
+  const steps = Math.max(3, Math.ceil(d/22));
+  for(let i=1;i<=steps;i++){
+    const t=i/steps;
+    const px=a.x+(b.x-a.x)*t, py=a.y+(b.y-a.y)*t;
+    if(pointBlocked(px,py,pad)) return false;
+  }
+  return true;
+}
+function octile(x1,y1,x2,y2){
+  const dx=Math.abs(x1-x2), dy=Math.abs(y1-y2);
+  return (dx+dy) + (Math.SQRT2-2)*Math.min(dx,dy);
+}
+class MinHeap{
+  constructor(){ this.arr=[]; }
+  get size(){ return this.arr.length; }
+  push(item){
+    const a=this.arr; a.push(item); let i=a.length-1;
+    while(i>0){ const p=(i-1)>>1; if(a[p].f<=a[i].f) break; [a[p],a[i]]=[a[i],a[p]]; i=p; }
+  }
+  pop(){
+    const a=this.arr; const top=a[0]; const last=a.pop();
+    if(a.length){ a[0]=last; let i=0;
+      while(true){ let l=2*i+1,r=2*i+2,s=i;
+        if(l<a.length && a[l].f<a[s].f) s=l;
+        if(r<a.length && a[r].f<a[s].f) s=r;
+        if(s===i) break; [a[s],a[i]]=[a[i],a[s]]; i=s;
+      }
+    }
+    return top;
+  }
+}
+const DIRS8 = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]];
+function simplifyPath(pts, pad){
+  if(pts.length<=2) return pts;
+  const out=[pts[0]]; let anchor=0;
+  for(let i=1;i<pts.length;i++){
+    if(i===pts.length-1){ out.push(pts[i]); break; }
+    if(!hasLineOfSight(pts[anchor], pts[i+1], pad)){ out.push(pts[i]); anchor=i; }
+  }
+  return out;
+}
+function findPath(fromPt, toPt){
+  const s0 = nearestFreeCell(clamp(Math.floor(fromPt.x/GRID_SIZE),0,gridCols-1), clamp(Math.floor(fromPt.y/GRID_SIZE),0,gridRows-1));
+  const g0 = nearestFreeCell(clamp(Math.floor(toPt.x/GRID_SIZE),0,gridCols-1), clamp(Math.floor(toPt.y/GRID_SIZE),0,gridRows-1));
+  const sx=s0.cx, sy=s0.cy, gx=g0.cx, gy=g0.cy;
+  if(sx===gx && sy===gy) return [{x:toPt.x,y:toPt.y}];
+  const startIdx = sy*gridCols+sx, goalIdx = gy*gridCols+gx;
+  const total = gridCols*gridRows;
+  const gScore = new Float32Array(total).fill(Infinity);
+  const cameFrom = new Int32Array(total).fill(-1);
+  const closed = new Uint8Array(total);
+  gScore[startIdx]=0;
+  const heap = new MinHeap();
+  heap.push({idx:startIdx, f:octile(sx,sy,gx,gy)});
+  let iterations=0; const MAX_ITER=9000;
+  let found=false;
+  while(heap.size){
+    if(++iterations>MAX_ITER) break;
+    const cur = heap.pop();
+    if(closed[cur.idx]) continue;
+    closed[cur.idx]=1;
+    if(cur.idx===goalIdx){ found=true; break; }
+    const cx = cur.idx % gridCols, cy = (cur.idx / gridCols)|0;
+    for(const [dx,dy,cost] of DIRS8){
+      const nx=cx+dx, ny=cy+dy;
+      if(cellBlocked(nx,ny)) continue;
+      if(dx!==0 && dy!==0 && (cellBlocked(cx+dx,cy) || cellBlocked(cx,cy+dy))) continue;
+      const nIdx = ny*gridCols+nx;
+      if(closed[nIdx]) continue;
+      const tentative = gScore[cur.idx]+cost;
+      if(tentative < gScore[nIdx]){
+        gScore[nIdx]=tentative; cameFrom[nIdx]=cur.idx;
+        heap.push({idx:nIdx, f:tentative+octile(nx,ny,gx,gy)});
+      }
+    }
+  }
+  if(!found) return null;
+  const cellPath=[]; let idx=goalIdx;
+  while(idx!==-1){ cellPath.push(idx); if(idx===startIdx) break; idx=cameFrom[idx]; }
+  cellPath.reverse();
+  const pts = cellPath.map(i=>({x:(i%gridCols)*GRID_SIZE+GRID_SIZE/2, y:((i/gridCols)|0)*GRID_SIZE+GRID_SIZE/2}));
+  pts.push({x:toPt.x,y:toPt.y});
+  return simplifyPath(pts, 14);
+}
+function steerAlongPath(entity, goal, speed, dt){
+  const pf = entity._pf || (entity._pf = {path:null, idx:0, goal:null, timer:0, failStreak:0});
+  pf.timer -= dt;
+  const goalMoved = !pf.goal || dist(pf.goal, goal) > 40;
+  const directOk = hasLineOfSight(entity, goal, entity.r+6);
+  const needsRepath = !pf.path || goalMoved || pf.timer<=0 || pf.idx>=pf.path.length;
+  if(needsRepath){
+    if(directOk){
+      pf.path=[{x:goal.x,y:goal.y}]; pf.idx=0; pf.failStreak=0;
+    } else {
+      const raw = findPath({x:entity.x,y:entity.y}, goal);
+      if(raw && raw.length){ pf.path=raw; pf.failStreak=0; }
+      else { pf.path=[{x:goal.x,y:goal.y}]; pf.failStreak++; }
+      pf.idx=0;
+    }
+    pf.goal = {x:goal.x,y:goal.y};
+    pf.timer = 0.45 + Math.random()*0.3;
+  } else if(directOk && pf.path.length>1){
+    pf.path=[{x:goal.x,y:goal.y}]; pf.idx=0; pf.failStreak=0;
+  }
+  let guard=0;
+  while(pf.idx < pf.path.length-1 && guard++<48){
+    const wp = pf.path[pf.idx];
+    if(dist(entity,wp) < 26){ pf.idx++; continue; }
+    if(hasLineOfSight(entity, pf.path[pf.idx+1], entity.r+6)){ pf.idx++; continue; }
+    break;
+  }
+  const wp = pf.path[Math.min(pf.idx, pf.path.length-1)];
+  steerMove(entity, wp, speed, dt);
+}
+
+/* ---------- player ---------- */
+function updatePlayer(dt){
+  if(player.state!=='active' || puzzleActive){ player.vx*=0.8; player.vy*=0.8; player.x+=player.vx; player.y+=player.vy; resolveObstacles(player); return; }
+  if(player.snareTimer>0){
+    // rooted in a bear trap — no movement input accepted until it releases
+    player.vx*=0.7; player.vy*=0.7; player.x+=player.vx; player.y+=player.vy; resolveObstacles(player);
+    player.sprinting=false;
+    return;
+  }
+  let mvx=0, mvy=0, mag=0;
+  if(joyVector.active && (Math.abs(joyVector.x)>0.06 || Math.abs(joyVector.y)>0.06)){
+    mvx=joyVector.x; mvy=joyVector.y; mag=Math.min(1, Math.hypot(mvx,mvy));
+    const l=Math.hypot(mvx,mvy)||1; mvx/=l; mvy/=l;
+  } else {
+    let dx=0,dy=0;
+    if(keys['w']||keys['arrowup']) dy-=1;
+    if(keys['s']||keys['arrowdown']) dy+=1;
+    if(keys['a']||keys['arrowleft']) dx-=1;
+    if(keys['d']||keys['arrowright']) dx+=1;
+    const l=Math.hypot(dx,dy);
+    if(l>0){ mvx=dx/l; mvy=dy/l; mag=1; }
+  }
+  player.crouch = (!!keys['shift'] || touchCrouch);
+
+  const spaceHeld = !!keys[' '];
+  if(spaceHeld && !prevSpaceHeld){ sprintToggleOn = !sprintToggleOn; }
+  prevSpaceHeld = spaceHeld;
+
+  const wantsSprint = sprintToggleOn && !player.crouch && mag>0.05;
+  player.sprinting = wantsSprint && playerStamina>0.04;
+  const isRunner = player.classKey==='runner';
+  const isMedic = player.classKey==='medic';
+  if(player.sprinting){
+    playerStamina = Math.max(player.runnerStaminaFloor||0, playerStamina - dt*(isRunner? 0.27 : (isMedic? 0.34 : 0.38))*(player.upgradeStaminaDrainMult||1));
+    staminaRegenDelay = isMedic ? 0.85 : 1.15;
+    if(playerStamina<=0){ player.sprinting=false; sprintToggleOn=false; toast('Out of breath...', 'var(--muted)'); }
+  } else {
+    if(staminaRegenDelay>0){ staminaRegenDelay = Math.max(0, staminaRegenDelay-dt); }
+    else { playerStamina = Math.min(1, playerStamina + dt*(isRunner? 0.115 : (isMedic? 0.095 : 0.075))*(player.upgradeStaminaRegenMult||1)); }
+  }
+  const staminaWrap = document.getElementById('staminaWrap');
+  const staminaFill = document.getElementById('staminaFill');
+  if(playerStamina<0.985 || player.sprinting){
+    staminaWrap.classList.add('show');
+    staminaFill.style.width = (playerStamina*100)+'%';
+    staminaFill.style.background = playerStamina<0.25? '#c1443c' : (playerStamina<0.55? '#e3a857':'#7fd6e8');
+  } else { staminaWrap.classList.remove('show'); }
+
+  const speedMult = (player.crouch && !player.upgradeCrouchNoSlow)? 0.62 : (player.sprinting? 1.3*(player.upgradeSprintMult||1) : 1);
+  const adrenMult = player.adrenalineTimer>0 ? 1.16 : 1;
+  if(player.adrenalineTimer>0){ playerStamina = Math.min(1, playerStamina + dt*0.05); }
+  const spd = player.baseSpeed * speedMult * adrenMult * mag * (player.upgradeSpeedMult||1);
+  const dvx = mvx*spd, dvy = mvy*spd;
+  const f = Math.min(1, dt*11);
+  player.vx += (dvx-player.vx)*f;
+  player.vy += (dvy-player.vy)*f;
+  player.x += player.vx; player.y += player.vy;
+  if(mag>0.05) player.facing = Math.atan2(mvy,mvx);
+  resolveObstacles(player);
+
+  const moveMag = Math.hypot(player.vx, player.vy);
+  player._stepAcc += moveMag;
+  const stepThreshold = player.crouch? 50 : (player.sprinting? 30 : 40);
+  if(moveMag > 0.4 && player._stepAcc > stepThreshold){
+    player._stepAcc = 0;
+    sfx.footstep(player.crouch, player.sprinting);
+  }
+  if(player.sprinting){
+    player._panTimer -= dt;
+    if(player._panTimer<=0){ sfx.pant(); player._panTimer = 0.5; }
+  } else {
+    player._panTimer = Math.max(player._panTimer-dt, 0);
+  }
+}
+
+/* ---------- spectate free-look input ---------- */
+function updateSpectateInput(){
+  if(!isSpectating()) return;
+  const qHeld = !!keys['q'];
+  const tabHeld = !!keys['tab'];
+  if(qHeld && !prevQHeld) cycleSpectate(1);
+  if(tabHeld && !prevTabHeld) cycleSpectate(1);
+  prevQHeld = qHeld; prevTabHeld = tabHeld;
+}
+
+/* ---------- camera ---------- */
+function updateCamera(dt){
+  const focus = viewFocus();
+  const tx = clamp(focus.x - VIEW.w/2, 0, WORLD.w-VIEW.w);
+  const ty = clamp(focus.y - VIEW.h/2, 0, WORLD.h-VIEW.h);
+  const f = Math.min(1, dt*6.5);
+  camera.x += (tx-camera.x)*f;
+  camera.y += (ty-camera.y)*f;
+  const margin = 90, topMargin = 100;
+  const sx = focus.x-camera.x, sy = focus.y-camera.y;
+  if(sx<margin) camera.x = focus.x-margin;
+  else if(sx>VIEW.w-margin) camera.x = focus.x-(VIEW.w-margin);
+  if(sy<topMargin) camera.y = focus.y-topMargin;
+  else if(sy>VIEW.h-margin) camera.y = focus.y-(VIEW.h-margin);
+  camera.x = clamp(camera.x, 0, WORLD.w-VIEW.w);
+  camera.y = clamp(camera.y, 0, WORLD.h-VIEW.h);
+}
+
+/* ---------- doorway slam ---------- */
+const DOOR_SLAM_RADIUS = 52;
+const DOOR_BLOCK_DURATION = 3.5;
+const DOOR_COOLDOWN = 9;
+let nearDoorway = null;
+function updateDoorways(dt){
+  for(const d of doorways){
+    if(d.blockTimer>0){
+      d.blockTimer -= dt;
+      if(d.blockTimer<=0){ d.blockTimer=0; d.solid=false; d.cooldownTimer=DOOR_COOLDOWN; refreshNavCellsNear(d.x,d.y,d.w,d.h); }
+    } else if(d.cooldownTimer>0){
+      d.cooldownTimer = Math.max(0, d.cooldownTimer-dt);
+    }
+  }
+  if(playerIsKiller){ nearDoorway=null; return; }
+  if(player.state!=='active' || puzzleActive){ nearDoorway=null; return; }
+  let best=null, bd=Infinity;
+  for(const d of doorways){
+    const dd = dist(player,{x:d.cx,y:d.cy});
+    if(dd<DOOR_SLAM_RADIUS && dd<bd){ bd=dd; best=d; }
+  }
+  nearDoorway = best;
+}
+
+/* ---------- interact ---------- */
+let nearStation = null;
+let nearCage = false;
+let rescueProgress = 0;
+const RESCUE_TARGET = 6;
+const RESCUE_HOLD_RATE = 1.0;
+const RESCUE_TAP_BONUS = 0.8;
+const MEDIC_RESCUE_ADRENALINE = 5;
+
+function updateInteract(dt){
+  if(playerIsKiller){ document.getElementById('interactPrompt').style.display='none'; return; }
+  const eHeld = keys['e'] || touchInteractHeld;
+  const eJustPressed = eHeld && !prevEHeld;
+  prevEHeld = eHeld;
+
+  if(player.snareTimer>0){
+    const prompt = document.getElementById('interactPrompt');
+    prompt.style.display='block'; prompt.textContent='Snared! Struggling free...';
+    return;
+  }
+
+  nearStation = stations.find(s=>!s.solved && dist(player,s) < s.r+20) || null;
+  nearCage = dist(player, CAGE) < 46 && survivors.some(s=>s.state==='caged');
+
+  const prompt = document.getElementById('interactPrompt');
+  const actWord = controlMode==='mobile' ? 'Tap Act' : 'Press E';
+  let show=false, label='';
+  if(player.state==='active' && !puzzleActive){
+    if(nearStation){ show=true; label=`${actWord} — open console`; }
+    else if(nearCage){ show=true; label=`Hold (or mash) ${controlMode==='mobile'?'Act':'E'} — pick the cage lock`; }
+    else if(nearDoorway){
+      if(nearDoorway.blockTimer>0){ show=true; label=`Door barred (${Math.ceil(nearDoorway.blockTimer)}s)`; }
+      else if(nearDoorway.cooldownTimer>0){ show=true; label=`Door recovering (${Math.ceil(nearDoorway.cooldownTimer)}s)`; }
+      else { show=true; label=`${actWord} — slam door shut`; }
+    }
+  }
+  prompt.style.display = show? 'block':'none';
+  prompt.textContent = label;
+
+  if(nearCage && player.state==='active' && !puzzleActive){
+    const medicMult = player.classKey==='medic' ? 1.6 : 1;
+    if(eHeld) rescueProgress = Math.min(RESCUE_TARGET, rescueProgress + RESCUE_HOLD_RATE*medicMult*dt);
+    if(eJustPressed){ rescueProgress = Math.min(RESCUE_TARGET, rescueProgress + RESCUE_TAP_BONUS*medicMult); sfx.mashTick(); }
+    if(!eHeld) rescueProgress = Math.max(0, rescueProgress - dt*0.6);
+    if(rescueProgress >= RESCUE_TARGET){
+      const target = survivors.find(s=>s.state==='caged');
+      if(target){
+        target.state='active'; target.x=CAGE.x+rand(-30,30); target.y=CAGE.y+rand(30,55);
+        target.rescuerId=null; target.panicking=false; target.hiding=false;
+        toast(`Survivor ${target.id+1} freed from the cage.`, '#7fd68f'); sfx.rescued(); vibrate(30);
+        spawnBurst(target.x,target.y,{count:18,colors:['#7fd68f','#c8f5d0'],speed:120,life:0.6,size:3});
+        if(player.classKey==='medic'){
+          target.adrenalineTimer = Math.max(target.adrenalineTimer, MEDIC_RESCUE_ADRENALINE);
+          player.adrenalineTimer = Math.max(player.adrenalineTimer, MEDIC_RESCUE_ADRENALINE);
+          toast('Medic\'s quick hands — you both feel a rush of speed!', '#ff8b7a');
+        }
+      }
+      rescueProgress = 0;
+    }
+  } else {
+    rescueProgress = Math.max(0, rescueProgress-dt*3);
+  }
+
+  if(nearStation && eJustPressed && !puzzleActive){
+    startPuzzle(nearStation);
+  } else if(!nearStation && !nearCage && nearDoorway && eJustPressed && !puzzleActive
+      && nearDoorway.blockTimer<=0 && nearDoorway.cooldownTimer<=0){
+    nearDoorway.blockTimer = DOOR_BLOCK_DURATION;
+    nearDoorway.solid = true;
+    refreshNavCellsNear(nearDoorway.x,nearDoorway.y,nearDoorway.w,nearDoorway.h);
+    toast('Door slammed shut!', 'var(--puzzle)');
+    sfx.doorSlam(); vibrate(35);
+    spawnBurst(nearDoorway.cx,nearDoorway.cy,{count:8,colors:['#5a4326','#8a6a3a'],speed:70,life:0.4,size:2.4,gravity:220,spread:2.2});
+  }
+
+  if(player.state==='active' && gatesOpen){
+    for(const g of GATES){
+      if(player.state!=='active') break;
+      if(dist(player,g) < g.r){
+        player.state='escaped'; escapedCount++;
+        releaseAllClaims(player);
+        toast('You escaped the woods!', '#9fd8ff'); sfx.escaped(); vibrate([40,30,60]);
+        spawnBurst(player.x,player.y,{count:26,colors:['#9fd8ff','#e8f6ff'],speed:150,life:0.9,size:3.4});
+        toast('You can now spectate the rest of the night.', 'var(--moon)');
+        showEscapeOverlay();
+      }
+    }
+  }
+
+  const coverNow = player.state==='active' ? coverObstacleAt(player) : null;
+  const inClosetNow = !!(coverNow && coverNow.closet);
+  const inBushNow = !!(coverNow && !coverNow.closet);
+  if(inClosetNow !== player._prevInCloset){ sfx.closetDoor(inClosetNow); }
+  else if(inBushNow !== player.prevInBush){ sfx.rustle(); }
+  player.prevInBush = inBushNow;
+  player._prevInCloset = inClosetNow;
+}
+
+/* ---------- console puzzles ---------- */
+const DELTA = [{dr:-1,dc:0},{dr:0,dc:1},{dr:1,dc:0},{dr:0,dc:-1}];
+const ROUND_DIMS = [{rows:3,cols:4},{rows:4,cols:4}];
+let puzzleStation = null;
+let puzzle = null;
+let puzzleNoiseTimer = 0;
+
+function generatePipePuzzle(rows, cols){
+  const start = {r:Math.floor(rand(0,rows)), c:0};
+  const end = {r:Math.floor(rand(0,rows)), c:cols-1};
+  const visited = Array.from({length:rows},()=>Array(cols).fill(false));
+  const path=[start]; visited[start.r][start.c]=true;
+  function dfs(cur){
+    if(cur.r===end.r && cur.c===end.c) return true;
+    for(const d of shuffle([0,1,2,3])){
+      const nr=cur.r+DELTA[d].dr, nc=cur.c+DELTA[d].dc;
+      if(nr<0||nr>=rows||nc<0||nc>=cols) continue;
+      if(visited[nr][nc]) continue;
+      visited[nr][nc]=true; path.push({r:nr,c:nc});
+      if(dfs({r:nr,c:nc})) return true;
+      path.pop();
+    }
+    return false;
+  }
+  dfs(start);
+  const targetGrid = Array.from({length:rows},()=>Array.from({length:cols},()=>[false,false,false,false]));
+  for(let i=0;i<path.length-1;i++){
+    const a=path[i], b=path[i+1];
+    let d;
+    if(b.r===a.r-1) d=0; else if(b.c===a.c+1) d=1; else if(b.r===a.r+1) d=2; else d=3;
+    targetGrid[a.r][a.c][d]=true; targetGrid[b.r][b.c][(d+2)%4]=true;
+  }
+  const onPath = new Set(path.map(p=>p.r+','+p.c));
+  const cells=[];
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    const key=r+','+c;
+    const isEndpoint = (r===start.r&&c===start.c)||(r===end.r&&c===end.c);
+    let conn = targetGrid[r][c];
+    if(!onPath.has(key)){
+      conn=[false,false,false,false];
+      const n = 1+Math.floor(rand(0,3));
+      shuffle([0,1,2,3]).slice(0,n).forEach(d=>conn[d]=true);
+    }
+    const rot = isEndpoint? 0 : (1+Math.floor(rand(0,3)));
+    cells.push({r,c,target:conn,rot,fixed:isEndpoint});
+  }
+  return {rows,cols,start,end,cells};
+}
+function currentConn(cell){ const c=[false,false,false,false]; for(let j=0;j<4;j++) c[j]=cell.target[(j-cell.rot+4)%4]; return c; }
+function computeReachable(pz){
+  const grid={}; pz.cells.forEach(c=>grid[c.r+','+c.c]=c);
+  const visited = new Set([pz.start.r+','+pz.start.c]);
+  const stack=[pz.start];
+  while(stack.length){
+    const cur=stack.pop();
+    const conn=currentConn(grid[cur.r+','+cur.c]);
+    for(let d=0;d<4;d++){
+      if(!conn[d]) continue;
+      const nr=cur.r+DELTA[d].dr, nc=cur.c+DELTA[d].dc;
+      if(nr<0||nr>=pz.rows||nc<0||nc>=pz.cols) continue;
+      const key=nr+','+nc;
+      if(visited.has(key)) continue;
+      const nconn=currentConn(grid[key]);
+      if(nconn[(d+2)%4]){ visited.add(key); stack.push({r:nr,c:nc}); }
+    }
+  }
+  return visited;
+}
+function startPuzzle(station){
+  puzzleStation = station; puzzleStation.workerId = player.id; puzzleActive = true; puzzleNoiseTimer = 0;
+  if(player.classKey==='engineer' && puzzleStation._origRoundsNeeded===undefined){
+    puzzleStation._origRoundsNeeded = puzzleStation.roundsNeeded;
+    puzzleStation.roundsNeeded = Math.max(1, puzzleStation.roundsNeeded-1);
+  }
+  document.getElementById('puzzleOverlay').classList.add('show');
+  document.getElementById('puzzleSub').textContent = puzzleTypeLabel(station.type);
+  if(puzzleStation.round >= puzzleStation.roundsNeeded){
+    puzzleStation.solved = true; puzzleStation.workerId = null;
+    document.getElementById('puzzleStatus').textContent = 'Already good enough — solved!';
+    stationCompleted(`Survivor ${player.id+1}`);
+    triggerPuzzleKillerReveal(player.classKey);
+    setTimeout(closePuzzle, 500);
+    return;
+  }
+  buildRound();
+}
+function puzzleTypeLabel(type){
+  if(type==='pipe') return 'Console — connect source to exit';
+  if(type==='simon') return 'Console — repeat the sequence';
+  if(type==='match') return 'Console — match the wire pairs';
+  if(type==='wires') return 'Console — crack the wire code';
+  if(type==='reflex') return 'Console — relay reflex test';
+  return 'Console';
+}
+function buildRound(){
+  const body = document.getElementById('puzzleBody');
+  body.innerHTML='';
+  if(puzzleStation.type==='simon') buildSimonRound(body);
+  else if(puzzleStation.type==='match') buildMatchRound(body);
+  else if(puzzleStation.type==='wires') buildWiresRound(body);
+  else if(puzzleStation.type==='reflex') buildReflexRound(body);
+  else buildPipeRound(body);
+  renderRoundDots();
+}
+function renderRoundDots(){
+  const el = document.getElementById('roundDots'); el.innerHTML='';
+  for(let i=0;i<puzzleStation.roundsNeeded;i++){
+    const d=document.createElement('div'); d.className='rdot'+(i<puzzleStation.round?' done':''); el.appendChild(d);
+  }
+}
+
+function buildPipeRound(container){
+  const dims = ROUND_DIMS[Math.min(puzzleStation.round, ROUND_DIMS.length-1)];
+  puzzle = generatePipePuzzle(dims.rows, dims.cols);
+  const grid = document.createElement('div');
+  grid.id='pipeGrid'; grid.className='pipe-grid';
+  container.appendChild(grid);
+  renderPipeGrid();
+  document.getElementById('puzzleStatus').textContent = 'Tap a pipe to rotate it 90°. Connect source to exit.';
+}
+function renderPipeGrid(){
+  const el = document.getElementById('pipeGrid'); if(!el) return; el.innerHTML='';
+  el.style.gridTemplateColumns = `repeat(${puzzle.cols}, var(--pipe-size))`;
+  const reachable = computeReachable(puzzle);
+  puzzle.cells.forEach(cell=>{
+    const isSrc = cell.r===puzzle.start.r && cell.c===puzzle.start.c;
+    const isSink = cell.r===puzzle.end.r && cell.c===puzzle.end.c;
+    const div=document.createElement('div');
+    div.className='pipe-cell'+(isSrc?' src':'')+(isSink?' sink':'')+(reachable.has(cell.r+','+cell.c)?' lit':'');
+    const inner=document.createElement('div'); inner.className='pipe-inner';
+    inner.style.transform=`rotate(${cell.rot*90}deg)`;
+    const hub=document.createElement('div'); hub.className='pipe-hub'; inner.appendChild(hub);
+    ['n','e','s','w'].forEach((k,i)=>{ if(cell.target[i]){ const arm=document.createElement('div'); arm.className='arm arm-'+k; inner.appendChild(arm); } });
+    div.appendChild(inner);
+    if(!cell.fixed){
+      div.addEventListener('click', ()=>{ cell.rot=(cell.rot+1)%4; sfx.tick(); renderPipeGrid(); checkPuzzleSolved(); });
+    }
+    el.appendChild(div);
+  });
+}
+function checkPuzzleSolved(){
+  const reachable = computeReachable(puzzle);
+  if(reachable.has(puzzle.end.r+','+puzzle.end.c)){
+    document.getElementById('puzzleStatus').textContent = 'Connected!';
+    roundSuccess();
+  }
+}
+
+const SIMON_COLORS = ['#e3a857','#7fd6e8','#e08bd0','#9be08b'];
+const SIMON_COLORS_DIM = SIMON_COLORS.map(c=>shadeColor(c,-70));
+const SIMON_FREQS = [392,494,587,659];
+function buildSimonRound(container){
+  const seqLen = 3 + puzzleStation.round;
+  const seq = Array.from({length:seqLen}, ()=>Math.floor(rand(0,4)));
+  const state = {kind:'simon', seq, input:[], playing:true, completed:false, pads:[]};
+  puzzle = state;
+  const grid = document.createElement('div');
+  grid.style.display='grid'; grid.style.gridTemplateColumns='repeat(2, 72px)';
+  grid.style.gap='9px'; grid.style.justifyContent='center'; grid.style.margin='16px 0';
+  for(let i=0;i<4;i++){
+    const pad=document.createElement('div');
+    pad.className='simon-pad';
+    pad.style.width='72px'; pad.style.height='72px'; pad.style.borderRadius='10px';
+    pad.style.background=SIMON_COLORS_DIM[i];
+    pad.style.border='1px solid #24313b'; pad.style.cursor='pointer';
+    pad.addEventListener('click', ()=> simonPress(i));
+    grid.appendChild(pad); state.pads.push(pad);
+  }
+  container.appendChild(grid);
+  document.getElementById('puzzleStatus').textContent = 'Watch the sequence...';
+  setTimeout(()=> playSimonSequence(state), 500);
+}
+function setSimonPadLit(state, idx, lit){
+  if(!state.pads[idx]) return;
+  state.pads[idx].style.background = lit ? SIMON_COLORS[idx] : SIMON_COLORS_DIM[idx];
+  state.pads[idx].style.boxShadow = lit ? `0 0 16px ${SIMON_COLORS[idx]}aa` : 'none';
+}
+function playSimonSequence(state){
+  state.playing = true; state.input=[];
+  let i=0;
+  const LIT_MS = 420, GAP_MS = 240;
+  function step(){
+    if(i>=state.seq.length){
+      state.playing=false;
+      if(puzzle===state) document.getElementById('puzzleStatus').textContent='Your turn — repeat it.';
+      return;
+    }
+    const idx = state.seq[i];
+    setSimonPadLit(state, idx, true);
+    beep(SIMON_FREQS[idx], 0.26, 'triangle', 0.16);
+    setTimeout(()=>{
+      if(puzzle!==state) return;
+      setSimonPadLit(state, idx, false);
+      i++;
+      setTimeout(step, GAP_MS);
+    }, LIT_MS);
+  }
+  step();
+}
+function simonPress(i){
+  const state = puzzle;
+  if(!state || state.kind!=='simon') return;
+  if(state.playing || state.completed) return;
+  if(state.pads[i]){
+    state.pads[i].style.background = '#ffffff';
+    setTimeout(()=>{ if(puzzle===state && state.pads[i] && !state.completed) state.pads[i].style.background = SIMON_COLORS_DIM[i]; }, 130);
+  }
+  sfx.tick();
+  state.input.push(i);
+  const idx = state.input.length-1;
+  if(state.input[idx] !== state.seq[idx]){
+    document.getElementById('puzzleStatus').textContent = 'Wrong — watch again...';
+    state.playing = true;
+    setTimeout(()=>{ if(puzzle===state) playSimonSequence(state); }, 700);
+    return;
+  }
+  if(state.input.length === state.seq.length){
+    state.completed = true;
+    document.getElementById('puzzleStatus').textContent = 'Correct!';
+    roundSuccess();
+  }
+}
+
+const MATCH_SYMBOLS = ['◆','●','▲','■','★','✚','◈','☾'];
+function buildMatchRound(container){
+  const pairCount = Math.min(3 + puzzleStation.round, MATCH_SYMBOLS.length);
+  const symbols = MATCH_SYMBOLS.slice(0,pairCount);
+  const cards = shuffle([...symbols, ...symbols]).map(sym=>({sym, matched:false}));
+  const state = {kind:'match', cards, first:null, second:null, lock:false, matchesFound:0, needed:pairCount, els:[]};
+  puzzle = state;
+  const cols = pairCount<=3? 3 : 4;
+  const grid = document.createElement('div');
+  grid.style.display='grid'; grid.style.gridTemplateColumns=`repeat(${cols}, 52px)`;
+  grid.style.gap='7px'; grid.style.justifyContent='center'; grid.style.margin='16px 0';
+  cards.forEach((c,i)=>{
+    const el = document.createElement('div');
+    el.className='match-card';
+    el.style.width='52px'; el.style.height='52px'; el.style.borderRadius='6px';
+    el.style.display='flex'; el.style.alignItems='center'; el.style.justifyContent='center';
+    el.style.fontSize='23px'; el.style.cursor='pointer'; el.style.userSelect='none';
+    el.style.background='#0f171d'; el.style.border='1px solid #24313b'; el.style.color='#e3a857';
+    el.textContent='?';
+    el.addEventListener('click', ()=> matchClick(i));
+    grid.appendChild(el);
+    state.els.push(el);
+  });
+  container.appendChild(grid);
+  document.getElementById('puzzleStatus').textContent = `Find all ${pairCount} matching pairs.`;
+}
+function matchClick(i){
+  const state = puzzle;
+  if(!state || state.kind!=='match' || state.lock) return;
+  const c = state.cards[i];
+  if(c.matched || state.first===i) return;
+  state.els[i].textContent = c.sym;
+  if(state.first===null){ state.first=i; sfx.tick(); return; }
+  state.second=i; state.lock=true; sfx.tick();
+  const a=state.cards[state.first], b=state.cards[state.second];
+  if(a.sym===b.sym){
+    a.matched=true; b.matched=true;
+    state.els[state.first].style.color='#7fd68f'; state.els[state.second].style.color='#7fd68f';
+    state.matchesFound++;
+    const fi=state.first, si=state.second;
+    state.first=null; state.second=null; state.lock=false;
+    if(state.matchesFound>=state.needed){
+      document.getElementById('puzzleStatus').textContent='All matched!';
+      roundSuccess();
+    }
+  } else {
+    const fi=state.first, si=state.second;
+    setTimeout(()=>{
+      if(puzzle!==state) return;
+      if(state.els[fi]) state.els[fi].textContent='?';
+      if(state.els[si]) state.els[si].textContent='?';
+      state.first=null; state.second=null; state.lock=false;
+    }, 600);
+  }
+}
+
+const WIRE_COLORS = ['#e3a857','#7fd6e8','#e08bd0','#9be08b','#ff8b7a','#c9a24a','#8ecae6'];
+function buildWiresRound(container){
+  const length = Math.min(3 + puzzleStation.round, 5);
+  const paletteSize = Math.min(4 + puzzleStation.round, WIRE_COLORS.length);
+  const palette = WIRE_COLORS.slice(0,paletteSize);
+  const secret = Array.from({length}, ()=> Math.floor(rand(0,paletteSize)));
+  const state = {kind:'wires', length, paletteSize, palette, secret, guess:[]};
+  puzzle = state;
+
+  const wrap = document.createElement('div');
+  wrap.style.display='flex'; wrap.style.flexDirection='column'; wrap.style.alignItems='center';
+  wrap.style.gap='10px'; wrap.style.margin='14px 0'; wrap.style.width='260px';
+
+  const historyBox = document.createElement('div');
+  historyBox.style.display='flex'; historyBox.style.flexDirection='column'; historyBox.style.gap='4px';
+  historyBox.style.maxHeight='110px'; historyBox.style.overflowY='auto'; historyBox.style.width='100%';
+  wrap.appendChild(historyBox);
+  state.historyBox = historyBox;
+
+  const slotsRow = document.createElement('div');
+  slotsRow.style.display='flex'; slotsRow.style.gap='7px';
+  const slotEls=[];
+  for(let i=0;i<length;i++){
+    const slot=document.createElement('div');
+    slot.style.width='30px'; slot.style.height='30px'; slot.style.borderRadius='50%';
+    slot.style.border='2px dashed #33444f'; slot.style.background='#0f171d';
+    slotsRow.appendChild(slot); slotEls.push(slot);
+  }
+  wrap.appendChild(slotsRow);
+  state.slotEls = slotEls;
+
+  const paletteRow = document.createElement('div');
+  paletteRow.style.display='flex'; paletteRow.style.gap='7px'; paletteRow.style.flexWrap='wrap'; paletteRow.style.justifyContent='center';
+  palette.forEach((col,ci)=>{
+    const sw=document.createElement('div');
+    sw.style.width='30px'; sw.style.height='30px'; sw.style.borderRadius='50%';
+    sw.style.background=col; sw.style.cursor='pointer'; sw.style.border='1px solid #0006';
+    sw.addEventListener('click', ()=> wiresPick(ci));
+    paletteRow.appendChild(sw);
+  });
+  wrap.appendChild(paletteRow);
+
+  const btnRow = document.createElement('div');
+  btnRow.style.display='flex'; btnRow.style.gap='8px'; btnRow.style.marginTop='4px';
+  const clearBtn=document.createElement('button'); clearBtn.textContent='Clear'; clearBtn.className='secondary';
+  clearBtn.style.padding='6px 14px'; clearBtn.style.fontSize='11px'; clearBtn.style.margin='0';
+  clearBtn.addEventListener('click', ()=>{ state.guess=[]; renderWiresSlots(); });
+  const submitBtn=document.createElement('button'); submitBtn.textContent='Submit';
+  submitBtn.style.padding='6px 14px'; submitBtn.style.fontSize='11px'; submitBtn.style.margin='0';
+  submitBtn.addEventListener('click', wiresSubmit);
+  btnRow.appendChild(clearBtn); btnRow.appendChild(submitBtn);
+  wrap.appendChild(btnRow);
+
+  container.appendChild(wrap);
+  document.getElementById('puzzleStatus').textContent = `Crack the ${length}-wire code. Pick colors, then submit.`;
+}
+function renderWiresSlots(){
+  const state = puzzle; if(!state || state.kind!=='wires') return;
+  state.slotEls.forEach((el,i)=>{
+    if(state.guess[i]!==undefined){ el.style.background = state.palette[state.guess[i]]; el.style.border='2px solid #0006'; }
+    else { el.style.background='#0f171d'; el.style.border='2px dashed #33444f'; }
+  });
+}
+function wiresPick(ci){
+  const state = puzzle; if(!state || state.kind!=='wires') return;
+  if(state.guess.length>=state.length) return;
+  state.guess.push(ci); sfx.tick();
+  renderWiresSlots();
+}
+function wiresFeedback(secret, guess){
+  let black=0, white=0;
+  const n=secret.length;
+  const sUsed=Array(n).fill(false), gUsed=Array(n).fill(false);
+  for(let i=0;i<n;i++){ if(guess[i]===secret[i]){ black++; sUsed[i]=true; gUsed[i]=true; } }
+  for(let i=0;i<n;i++){
+    if(gUsed[i]) continue;
+    for(let j=0;j<n;j++){
+      if(sUsed[j]) continue;
+      if(guess[i]===secret[j]){ white++; sUsed[j]=true; break; }
+    }
+  }
+  return {black,white};
+}
+function wiresSubmit(){
+  const state = puzzle; if(!state || state.kind!=='wires') return;
+  if(state.guess.length < state.length){ document.getElementById('puzzleStatus').textContent='Fill every wire slot first.'; return; }
+  const fb = wiresFeedback(state.secret, state.guess);
+  if(fb.black===state.length){
+    document.getElementById('puzzleStatus').textContent='Code cracked!';
+    roundSuccess();
+    return;
+  }
+  sfx.tick();
+  const row = document.createElement('div');
+  row.style.display='flex'; row.style.alignItems='center'; row.style.gap='6px'; row.style.fontSize='10px'; row.style.color='var(--muted)';
+  state.guess.forEach(ci=>{
+    const dot=document.createElement('span');
+    dot.style.display='inline-block'; dot.style.width='14px'; dot.style.height='14px'; dot.style.borderRadius='50%';
+    dot.style.background=state.palette[ci]; dot.style.flexShrink='0';
+    row.appendChild(dot);
+  });
+  const fbSpan=document.createElement('span'); fbSpan.style.marginLeft='6px';
+  fbSpan.textContent = `${fb.black} exact, ${fb.white} misplaced`;
+  row.appendChild(fbSpan);
+  state.historyBox.appendChild(row);
+  state.historyBox.scrollTop = state.historyBox.scrollHeight;
+  document.getElementById('puzzleStatus').textContent = 'Not quite — use the feedback and try again.';
+  state.guess = [];
+  renderWiresSlots();
+}
+
+function buildReflexRound(container){
+  const needed = 6 + puzzleStation.round*3;
+  const gridSize = 3;
+  const state = {kind:'reflex', hits:0, needed, active:-1, cells:[], _to:null};
+  puzzle = state;
+  const grid = document.createElement('div');
+  grid.style.display='grid'; grid.style.gridTemplateColumns=`repeat(${gridSize}, 60px)`;
+  grid.style.gap='8px'; grid.style.justifyContent='center'; grid.style.margin='16px 0';
+  for(let i=0;i<gridSize*gridSize;i++){
+    const cell=document.createElement('div');
+    cell.style.width='60px'; cell.style.height='60px'; cell.style.borderRadius='8px';
+    cell.style.background='#0f171d'; cell.style.border='1px solid #24313b'; cell.style.cursor='pointer';
+    cell.addEventListener('click', ()=> reflexClick(i));
+    grid.appendChild(cell); state.cells.push(cell);
+  }
+  container.appendChild(grid);
+  document.getElementById('puzzleStatus').textContent = `Hit the glowing node: 0/${needed}`;
+  spawnReflexTarget(state);
+}
+function spawnReflexTarget(state){
+  if(puzzle!==state) return;
+  const idx = Math.floor(rand(0, state.cells.length));
+  state.active = idx;
+  state.cells.forEach((c,i)=>{
+    c.style.background = i===idx? '#e3a857':'#0f171d';
+    c.style.boxShadow = i===idx? '0 0 12px #e3a85788 inset':'none';
+  });
+  const life = Math.max(430, 900 - puzzleStation.round*150);
+  clearTimeout(state._to);
+  state._to = setTimeout(()=>{
+    if(puzzle!==state || state.active!==idx) return;
+    state.cells[idx].style.background='#0f171d'; state.cells[idx].style.boxShadow='none';
+    state.active=-1;
+    spawnReflexTarget(state);
+  }, life);
+}
+function reflexClick(i){
+  const state = puzzle;
+  if(!state || state.kind!=='reflex') return;
+  if(i!==state.active) return;
+  clearTimeout(state._to);
+  state.hits++;
+  sfx.tick();
+  state.cells[i].style.background='#7fd68f'; state.cells[i].style.boxShadow='0 0 12px #7fd68f88 inset';
+  state.active=-1;
+  document.getElementById('puzzleStatus').textContent = `Hit the glowing node: ${state.hits}/${state.needed}`;
+  if(state.hits>=state.needed){
+    document.getElementById('puzzleStatus').textContent = 'Reflexes confirmed!';
+    clearTimeout(state._to);
+    roundSuccess();
+    return;
+  }
+  state._to = setTimeout(()=>{ if(puzzle===state) spawnReflexTarget(state); }, 220);
+}
+
+function stationCompleted(who){
+  solvedCount++; updateStationHud();
+  toast(who? `Console solved by ${who} (${solvedCount}/6)` : `Console solved (${solvedCount}/6)`, 'var(--puzzle)');
+  sfx.stationSolved();
+  if(puzzleStation) spawnBurst(puzzleStation.x, puzzleStation.y-10, {count:20,colors:['#e3a857','#ffe6a8','#8be3ff'],speed:130,life:0.8,size:3});
+  if(solvedCount===4 && !gatesOpen){ toast('One more console will unlock the gates.', 'var(--puzzle)'); }
+  if(solvedCount>=5 && !gatesOpen){ gatesOpen=true; toast('The exit gates have unlocked!', '#9fd8ff'); toast('The killer grows desperate — faster now!', 'var(--danger)'); sfx.gatesUnlock(); vibrate([40,30,40,30,80]); triggerShake(4,0.35);
+    GATES.forEach(g=> spawnBurst(g.x,g.y,{count:24,colors:['#9fd8ff','#eaf6ff'],speed:100,life:1.1,size:3.4,spread:Math.PI*2}));
+  }
+}
+function roundSuccess(){
+  puzzleStation.round++; renderRoundDots(); sfx.roundWin();
+  if(puzzleStation.round >= puzzleStation.roundsNeeded){
+    puzzleStation.solved = true;
+    stationCompleted(null);
+    triggerPuzzleKillerReveal(player.classKey);
+    setTimeout(closePuzzle, 550);
+  } else { setTimeout(buildRound, 650); }
+}
+function closePuzzle(){
+  if(puzzle && puzzle._to) clearTimeout(puzzle._to);
+  puzzleActive=false; document.getElementById('puzzleOverlay').classList.remove('show');
+  document.getElementById('puzzleBody').innerHTML='';
+  if(puzzleStation){
+    if(puzzleStation.workerId===player.id) puzzleStation.workerId=null;
+    if(puzzleStation._origRoundsNeeded!==undefined){
+      puzzleStation.roundsNeeded = puzzleStation._origRoundsNeeded;
+      delete puzzleStation._origRoundsNeeded;
+    }
+  }
+  puzzleStation=null; puzzle=null;
+}
+document.getElementById('btnCancelPuzzle').addEventListener('click', closePuzzle);
+
+/* ---------- AI survivors ---------- */
+function releaseClaim(s){
+  if(s.target && s.target.workerId===s.id){ s.target.workerId=null; }
+}
+function releaseAllClaims(s){
+  for(const st of stations){ if(st.workerId===s.id) st.workerId=null; }
+  for(const o of survivors){ if(o.rescuerId===s.id) o.rescuerId=null; }
+  if(s.hideSpot){ if(s.hideSpot.claimedBy===s.id) s.hideSpot.claimedBy=null; s.hideSpot=null; }
+}
+function rescueScoreOf(o){
+  const medicBonus = o.classKey==='medic' ? 2.2 : 1;
+  return dist(o,CAGE) / (o.rescueEagerness*medicBonus);
+}
+function pickAiTarget(s){
+  releaseClaim(s);
+  const cagedAlly = survivors.find(o=>o.state==='caged');
+  if(cagedAlly){
+    const claimant = survivors.find(o=>o.id===cagedAlly.rescuerId && o.state==='active' && !o.panicking);
+    if(claimant && claimant.id!==s.id){
+      if(s.classKey==='medic' && claimant.classKey!=='medic'){
+        cagedAlly.rescuerId = s.id; s.mode='rescue'; s.target=CAGE; return;
+      }
+    } else if(!claimant){
+      const free = survivors.filter(o=>o.state==='active' && !o.panicking);
+      const myScore = rescueScoreOf(s);
+      const amBest = free.every(o=> o.id===s.id || rescueScoreOf(o) >= myScore);
+      if(amBest){ cagedAlly.rescuerId = s.id; s.mode='rescue'; s.target=CAGE; return; }
+    } else {
+      cagedAlly.rescuerId = s.id; s.mode='rescue'; s.target=CAGE; return;
+    }
+  }
+  if(gatesOpen){
+    let best=null,bd=Infinity;
+    for(const g of GATES){ const d=dist(s,g); if(d<bd){bd=d;best=g;} }
+    s.mode='toGate'; s.target=best; return;
+  }
+  const claimedInFlight = new Set(
+    survivors.filter(o=>o.id!==s.id && o.state==='active' && o.mode==='seek' && o.target).map(o=>o.target.id)
+  );
+  let open = stations.filter(st=>!st.solved && (st.workerId===null || st.workerId===s.id) && !claimedInFlight.has(st.id));
+  if(open.length===0) open = stations.filter(st=>!st.solved && (st.workerId===null || st.workerId===s.id));
+  if(open.length===0){ s.mode='seek'; s.target=null; return; }
+  let best=null, bestScore=-Infinity;
+  const kdWeight = 0.35 * (2 - s.courage) * (s.classKey==='engineer'? 0.75 : 1);
+  for(const st of open){
+    const d = dist(s,st); const kd = Math.min(dist(st,killer), 320);
+    const score = -d + kd*kdWeight;
+    if(score>bestScore){ bestScore=score; best=st; }
+  }
+  s.mode='seek'; s.target=best;
+}
+
+function findHidingSpot(s, maxRange){
+  let best=null, bd=Infinity;
+  for(const h of hideSpots){
+    if(h.claimedBy!=null && h.claimedBy!==s.id) continue;
+    const d = dist(s,h);
+    if(d<maxRange && d<bd){ bd=d; best=h; }
+  }
+  return best;
+}
+function releaseHideClaim(s){
+  if(s.hideSpot){ if(s.hideSpot.claimedBy===s.id) s.hideSpot.claimedBy=null; s.hideSpot=null; }
+}
+const WALL_MARGIN = 60;
+function pickFleeGoal(s){
+  const awayAngle = Math.atan2(s.y-killer.y, s.x-killer.x);
+  const spread = [0,-0.4,0.4,-0.8,0.8,-1.2,1.2,-1.6,1.6];
+  const lookDist = 150;
+  let best=null, bestScore=-Infinity;
+  for(const off of spread){
+    const ang = awayAngle+off;
+    const tx = s.x+Math.cos(ang)*lookDist, ty = s.y+Math.sin(ang)*lookDist;
+    if(pointBlocked(tx,ty,s.r)) continue;
+    const edgeDist = Math.min(tx, WORLD.w-tx, ty, WORLD.h-ty);
+    if(edgeDist < WALL_MARGIN*0.4) continue;
+    const killerGain = dist({x:tx,y:ty},killer) - dist(s,killer);
+    const score = killerGain + Math.min(edgeDist, 160)*0.5 - Math.abs(off)*20;
+    if(score>bestScore){ bestScore=score; best={x:tx,y:ty}; }
+  }
+  if(best) return best;
+  return {x:WORLD.w/2, y:WORLD.h/2};
+}
+
+function findDoorToSlam(s){
+  for(const d of doorways){
+    if(d.blockTimer>0 || d.cooldownTimer>0) continue;
+    const dSelf = dist(s,{x:d.cx,y:d.cy});
+    if(dSelf > DOOR_SLAM_RADIUS) continue;
+    const dKiller = dist(killer,{x:d.cx,y:d.cy});
+    if(dKiller < 240 && dKiller > dSelf*0.5) return d;
+  }
+  return null;
+}
+
+function updateAiSurvivor(s, dt){
+  if(s.state!=='active'){ s.panicking=false; if(s.hiding){ releaseHideClaim(s); s.hiding=false; } return; }
+  if(s.snareTimer>0){ s.vx*=0.7; s.vy*=0.7; s.x+=s.vx; s.y+=s.vy; resolveObstacles(s); return; }
+  const kd = dist(s, killer);
+  const detectMult = stalkerDetectMult();
+  const canSeeKiller = kd<280*detectMult && !blockedLine(s,killer);
+
+  if(canSeeKiller && kd<190*detectMult){
+    s.panicking = true; s._panicTimer = 2.5;
+  } else if(s.panicking){
+    s._panicTimer -= dt;
+    if(s._panicTimer<=0 || kd>420){ s.panicking=false; s.hiding=false; }
+  }
+
+  if(s.panicking) releaseClaim(s);
+
+  if(!s.panicking && !s.hiding){
+    s._retarget -= dt;
+    const pathStuck = s._pf && s._pf.failStreak>=3;
+    const invalid = !s.target
+      || (s.mode==='seek' && s.target.solved)
+      || (s.mode==='seek' && s.target.workerId!==null && s.target.workerId!==s.id)
+      || (s.mode==='rescue' && !survivors.some(o=>o.state==='caged'))
+      || (s.mode==='toGate' && !gatesOpen)
+      || pathStuck;
+    if(invalid || s._retarget<=0){
+      if(pathStuck && s._pf) s._pf.failStreak=0;
+      pickAiTarget(s); s._retarget = 4.0+rand(0,2.5);
+    }
+  }
+
+  let goal, spd;
+
+  if(s.hiding){
+    s.crouch = true;
+    goal = {x:s.x, y:s.y}; spd = 0;
+    const stillDanger = kd < 90 || (canSeeKiller && kd < 260);
+    if(stillDanger){
+      releaseHideClaim(s);
+      s.hiding = false; s.panicking = true; s._panicTimer = 2.5;
+    } else if(!s.panicking){
+      s._hideExit -= dt;
+      if(s._hideExit<=0){ releaseHideClaim(s); s.hiding = false; }
+    } else {
+      s._hideExit = 1.2;
+    }
+  } else if(s.panicking){
+    s.crouch = false;
+    if(s._doorCooldown>0) s._doorCooldown -= dt;
+    const doorway = s._doorCooldown<=0 ? findDoorToSlam(s) : null;
+    if(doorway){
+      doorway.blockTimer = DOOR_BLOCK_DURATION; doorway.solid = true;
+      refreshNavCellsNear(doorway.x,doorway.y,doorway.w,doorway.h);
+      s._doorCooldown = DOOR_COOLDOWN;
+      toast(`Survivor ${s.id+1} slams a door shut!`, 'var(--puzzle)');
+      sfx.doorSlam();
+      spawnBurst(doorway.cx,doorway.cy,{count:8,colors:['#5a4326','#8a6a3a'],speed:70,life:0.4,size:2.4,gravity:220,spread:2.2});
+    }
+    const spot = findHidingSpot(s, 240);
+    if(spot && dist(s,spot) < 26){
+      spot.claimedBy = s.id;
+      s.hiding = true; s.hideSpot = spot; s._hideExit = 1.2;
+      goal = {x:s.x,y:s.y}; spd = 0;
+    } else if(spot && !canSeeKiller){
+      goal = spot; spd = s.baseSpeed*1.25;
+    } else {
+      goal = pickFleeGoal(s);
+      spd = s.baseSpeed*1.3*(s.classKey==='runner'?1.15:1);
+    }
+  } else if(s.target){
+    s.crouch = false;
+    goal = s.target; spd = s.baseSpeed*0.9;
+  } else {
+    s.crouch = false;
+    if(!s.wanderGoal || dist(s,s.wanderGoal) < 40){
+      s.wanderGoal = wanderNodes[Math.floor(rand(0,wanderNodes.length))];
+    }
+    goal = s.wanderGoal; spd = s.baseSpeed*0.75*(s.classKey==='runner'?1.1:1);
+  }
+
+  const sAdrenMult = s.adrenalineTimer>0 ? 1.16 : 1;
+  steerAlongPath(s, goal, spd*sAdrenMult, dt);
+  resolveObstacles(s);
+
+  if(!s.panicking && !s.hiding && s.mode==='seek' && s.target && dist(s,s.target) < s.target.r+18){
+    if(s.target.workerId===null) s.target.workerId = s.id;
+    if(s.target.workerId===s.id){
+      s.target.aiProgress += dt;
+      const needed = (30 + s.target.round*18) * (s.classKey==='engineer'? 0.72 : 1);
+      if(s.target.aiProgress > needed){
+        s.target.aiProgress = 0; s.target.round++;
+        if(s.target.round >= s.target.roundsNeeded){
+          s.target.solved = true; s.target.workerId=null;
+          stationCompleted(`Survivor ${s.id+1}`);
+          // a Scout companion cracking a console (not just the human player)
+          // still reads the relay ping and reveals the killer to everyone
+          triggerPuzzleKillerReveal(s.classKey);
+        }
+      }
+    }
+  }
+  if(!s.panicking && !s.hiding && s.mode==='rescue' && dist(s,CAGE) < 46){
+    s._rescueT += dt * (s.classKey==='medic' ? 1.7 : 1);
+    if(s._rescueT > 3.2){
+      const target = survivors.find(o=>o.state==='caged');
+      if(target){
+        target.state='active'; target.x=CAGE.x+rand(-30,30); target.y=CAGE.y+rand(30,55);
+        target.rescuerId=null; target.panicking=false; target.hiding=false;
+        toast(`Survivor ${target.id+1} freed by Survivor ${s.id+1}.`, '#7fd68f'); sfx.rescued();
+        spawnBurst(target.x,target.y,{count:18,colors:['#7fd68f','#c8f5d0'],speed:120,life:0.6,size:3});
+        if(s.classKey==='medic'){
+          target.adrenalineTimer = Math.max(target.adrenalineTimer, MEDIC_RESCUE_ADRENALINE);
+          s.adrenalineTimer = Math.max(s.adrenalineTimer, MEDIC_RESCUE_ADRENALINE);
+        }
+      }
+      s._rescueT = 0; s.target=null;
+    }
+  } else if(s.mode!=='rescue'){ s._rescueT = 0; }
+
+  if(!s.panicking && !s.hiding && s.mode==='toGate' && s.target && dist(s,s.target) < s.target.r){
+    s.state='escaped'; escapedCount++;
+    releaseAllClaims(s);
+    toast(`Survivor ${s.id+1} escaped the woods!`, '#9fd8ff'); sfx.escaped();
+    spawnBurst(s.x,s.y,{count:22,colors:['#9fd8ff','#e8f6ff'],speed:140,life:0.85,size:3.2});
+  }
+}
+
+/* ---------- killer AI ---------- */
+function updateKiller(dt){
+  if(killer.cooldown>0) killer.cooldown -= dt;
+  killer.lungeCooldown = Math.max(0, (killer.lungeCooldown||0) - dt);
+  killer._lungeTimer = Math.max(0, (killer._lungeTimer||0) - dt);
+  const candidates = [];
+  for(const s of survivors){
+    if(s.state!=='active') continue;
+    const d = dist(killer,s);
+    const rawVisible = d<220 && !blockedLine(killer,s);
+    if(rawVisible){ s._lastSpottedTimer = 1.1; }
+    else { s._lastSpottedTimer = Math.max(0, (s._lastSpottedTimer||0) - dt); }
+    const coverHere = coverObstacleAt(s);
+    const inClosetNow = !!(coverHere && coverHere.closet);
+    const justEnteredCloset = inClosetNow && !s._wasInCloset;
+    s._wasInCloset = inClosetNow;
+    const currentlyBlocked = blockedLine(killer,s);
+    if(justEnteredCloset && d<220 && !currentlyBlocked){
+      s._closetWitnessTimer = 5.5;
+    } else {
+      s._closetWitnessTimer = Math.max(0, (s._closetWitnessTimer||0) - dt*(currentlyBlocked? 4 : 1));
+    }
+    const witnessedEntry = s._closetWitnessTimer > 0;
+    const beingInspected = inClosetNow && killer.inspecting && killer.inspectTarget && killer.inspectTarget.ref===coverHere && d<50;
+    const closetRevealed = inClosetNow && (witnessedEntry || beingInspected);
+    const chasePersist = (killer.state==='chase' && killer.target===s && s._lastSpottedTimer>0);
+    const cornered = closetRevealed || chasePersist;
+    const hiddenByCover = isConcealed(s);
+    if(hiddenByCover && !cornered) continue;
+    let detectRange = 220;
+    if(!cornered){
+      if(s.crouch) detectRange *= 0.8;
+      if(isConcealed(s)) detectRange *= 0.55;
+    }
+    detectRange *= 1 + Math.max(0, (killer.bloodlustMult||1)-1) * 0.12;
+    detectRange *= (s.upgradeStealthMult||1) * (killer.upgradeDetectMult||1);
+    if(d < detectRange && !blockedLine(killer,s)) candidates.push({s,d,cornered});
+  }
+  let nearest = null;
+  if(candidates.length){
+    candidates.sort((a,b)=>a.d-b.d);
+    nearest = candidates[0].s;
+    if(killer.state==='chase' && killer.target && killer.target.state==='active'){
+      const keepingCurrent = candidates.find(c=>c.s===killer.target);
+      if(keepingCurrent && keepingCurrent.d <= candidates[0].d + 70){
+        nearest = killer.target;
+      }
+    }
+  }
+  if(nearest){
+    killer.state='chase'; killer.target=nearest; killer.lastSeen={x:nearest.x,y:nearest.y}; killer.searchTimer=0;
+    killer.searchPoints=null; killer.searchIdx=0;
+    killer.inspecting=false;
+    if(nearest.isPlayer && !wasChasingPlayer){ sfx.spotted(); dangerFlash=1; toast('The killer has spotted you!', 'var(--danger)'); vibrate(70); }
+    wasChasingPlayer = nearest.isPlayer;
+  } else {
+    wasChasingPlayer = false;
+  }
+  if(!nearest && killer.state==='chase'){
+    killer.state='search'; killer.searchTimer=4.5;
+    const nearHides = hideSpots
+      .map(h=>({h,d:dist(killer.lastSeen,h)}))
+      .filter(o=>o.d<260).sort((a,b)=>a.d-b.d).slice(0,2).map(o=>o.h);
+    killer.searchPoints = [killer.lastSeen, ...nearHides];
+    killer.searchIdx = 0;
+  } else if(killer.state==='search'){
+    killer.searchTimer -= dt;
+    killer.chaseTime = Math.max(0, killer.chaseTime - dt*0.6);
+    if(killer.searchTimer<=0){
+      killer.state='patrol'; killer.patrolIdx=(killer.patrolIdx+1)%patrolNodes.length; killer.waypoint=patrolNodes[killer.patrolIdx];
+      killer.chaseTime = 0; killer._bloodlustWarned = false; killer._bloodlustWarned2 = false;
+    }
+  }
+
+  if(killer.state==='chase'){ killer.chaseTime += dt * ((killer.target && killer.target.upgradeBloodlustResistMult) || 1); }
+  const bloodlustMult = clamp(Math.pow(1.05, killer.chaseTime), 1, 2.0);
+  killer.bloodlustMult = bloodlustMult;
+  if(killer.state==='chase' && bloodlustMult > 1.25 && !killer._bloodlustWarned){
+    killer._bloodlustWarned = true;
+    toast('The killer is gaining speed — it smells blood!', 'var(--danger)');
+    sfx.bloodlust();
+  }
+  if(killer.state==='chase' && bloodlustMult > 1.7 && !killer._bloodlustWarned2){
+    killer._bloodlustWarned2 = true;
+    toast('The killer is enraged — run!', 'var(--danger)');
+    sfx.bloodlustPeak();
+  }
+
+  let goal, spd;
+  if(killer.state==='chase' && killer.target){
+    goal = {x: killer.target.x + (killer.target.vx||0)*7, y: killer.target.y + (killer.target.vy||0)*7};
+    const lungeRange = 130;
+    if(killer.lungeCooldown<=0 && killer._lungeTimer<=0
+       && dist(killer,killer.target) < lungeRange && !blockedLine(killer,killer.target)){
+      killer.lungeCooldown = 2.6*(killer.upgradeLungeCooldownMult||1); killer._lungeTimer = 0.3*(killer.upgradeLungeDurationMult||1);
+      sfx.lunge(); triggerShake(2.5,0.15);
+    }
+    const lungeMult = killer._lungeTimer>0 ? 1.9 : 1;
+    const berserkerMult = (killer.bruteBerserker && bloodlustMult>1.5) ? 1.25 : 1;
+    spd = killer.chaseSpeed * bloodlustMult * lungeMult * berserkerMult * (gatesOpen? 1.12 : 1);
+  } else if(killer.state==='search' && killer.searchPoints){
+    const pt = killer.searchPoints[killer.searchIdx] || killer.lastSeen;
+    if(dist(killer,pt) < 30 && killer.searchIdx < killer.searchPoints.length-1) killer.searchIdx++;
+    goal = {x: pt.x + Math.sin(Date.now()/280)*14, y: pt.y + Math.cos(Date.now()/280)*14};
+    spd = killer.patrolSpeed*0.95;
+  } else {
+    if(killer.inspecting){
+      goal = killer.waypoint;
+      const arrivedOrStuck = dist(killer,goal)<24 || (killer._pf && killer._pf.failStreak>=3);
+      if(arrivedOrStuck){
+        killer.inspectTimer -= dt;
+        goal = {x: killer.waypoint.x + Math.sin(Date.now()/260)*10, y: killer.waypoint.y + Math.cos(Date.now()/260)*10};
+        if(killer.inspectTimer<=0){
+          killer.inspecting = false;
+          killer.patrolIdx=(killer.patrolIdx+1)%patrolNodes.length; killer.waypoint=patrolNodes[killer.patrolIdx];
+          goal = killer.waypoint;
+        }
+      }
+      spd = killer.patrolSpeed*0.85;
+    } else {
+      goal = killer.waypoint;
+      const killerStuck = killer._pf && killer._pf.failStreak>=3;
+      if(dist(killer,goal)<26 || killerStuck){
+        if(killerStuck && killer._pf) killer._pf.failStreak=0;
+        if(survivors.some(sv=>sv.state==='caged') && Math.random()<0.45){
+          killer.waypoint = {x:CAGE.x+rand(-70,70), y:CAGE.y+rand(-70,70)};
+        } else if(Math.random()<0.28 && hideSpots.length){
+          const spot = hideSpots[Math.floor(rand(0,hideSpots.length))];
+          killer.waypoint = {x:spot.x, y:spot.y};
+          killer.inspecting = true; killer.inspectTimer = 1.1 + rand(0,0.6);
+          killer.inspectTarget = spot;
+        } else if(Math.random()<0.3 || killerStuck){
+          killer.waypoint = wanderNodes[Math.floor(rand(0,wanderNodes.length))];
+        } else {
+          killer.patrolIdx=(killer.patrolIdx+1)%patrolNodes.length; killer.waypoint=patrolNodes[killer.patrolIdx];
+        }
+        goal = killer.waypoint;
+      }
+      spd = killer.patrolSpeed;
+    }
+  }
+  steerAlongPath(killer, goal, spd*difficultyRampMult()*(killer.upgradeSpeedMult||1), dt);
+  resolveObstacles(killer);
+
+  const kMoveMag = Math.hypot(killer.vx, killer.vy);
+  killer._stepAcc += kMoveMag;
+  const kThreshold = killer.state==='chase'? 24 : 42;
+  if(kMoveMag>0.4 && killer._stepAcc>kThreshold){
+    killer._stepAcc = 0;
+    const dToPlayer = dist(killer, player);
+    if(dToPlayer < 560){ sfx.killerStep(clamp(1-dToPlayer/560,0,1), killer.state==='chase'); }
+  }
+
+  if(killer.cooldown<=0){
+    for(const s of survivors){
+      if(s.state!=='active') continue;
+      if(isShielded(s)) continue;
+      if(dist(killer,s) < killer.r+s.r){
+        if(tryConsumeSecondWind(s)){ killer.cooldown = 0.4; continue; }
+        s.state='caged'; s.x=CAGE.x+rand(-30,30); s.y=CAGE.y-rand(20,45);
+        s.panicking=false; s.hiding=false; s.rescuerId=null;
+        releaseAllClaims(s);
+        toast(`Survivor ${s.id+1} was caught!`, 'var(--danger)'); sfx.caught();
+        spawnBurst(s.x,s.y,{count:16,colors:['#c1443c','#7a1e18'],speed:100,life:0.6,size:3});
+        triggerShake(6, 0.22);
+        if(s.isPlayer) vibrate([90,50,90]);
+        killer.cooldown = killerCatchCooldown(); killer.state='search'; killer.searchTimer=1.5; killer.lastSeen={x:s.x,y:s.y};
+        resetBloodlustAfterCatch();
+        break;
+      }
+    }
+  }
+}
+
+/* ---------- player-controlled killer ---------- */
+function catchSurvivorAsKiller(s){
+  s.state='caged'; s.x=CAGE.x+rand(-30,30); s.y=CAGE.y-rand(20,45);
+  s.panicking=false; s.hiding=false; s.rescuerId=null; s._exposedTimer=0;
+  releaseAllClaims(s);
+  toast(`Survivor ${s.id+1} caught!`, 'var(--danger)'); sfx.caught();
+  spawnBurst(s.x,s.y,{count:16,colors:['#c1443c','#7a1e18'],speed:100,life:0.6,size:3});
+  triggerShake(6, 0.22);
+  killer.cooldown = killerCatchCooldown();
+  killer.state = 'search'; killer.searchTimer = 1.5; killer.lastSeen = {x:s.x,y:s.y};
+  resetBloodlustAfterCatch();
+  armSoulSnatch();
+}
+function updateKillerPlayerBloodlust(dt){
+  let nearestVisible = null, bd = Infinity;
+  for(const s of survivors){
+    if(s.state!=='active') continue;
+    if(isConcealed(s)) continue;
+    const d = dist(killer, s);
+    if(d < 240 && !blockedLine(killer, s) && d < bd){ bd = d; nearestVisible = s; }
+  }
+  if(nearestVisible){
+    killer.state = 'chase';
+    killer.target = nearestVisible;
+    killer.lastSeen = {x:nearestVisible.x, y:nearestVisible.y};
+    killer.chaseTime += dt * killerBloodlustBuildRate();
+  } else if(killer.state==='chase'){
+    killer.state = 'search'; killer.searchTimer = 4.5;
+  } else if(killer.state==='search'){
+    killer.searchTimer -= dt;
+    killer.chaseTime = Math.max(0, killer.chaseTime - dt*0.6);
+    if(killer.searchTimer<=0){
+      killer.state='patrol'; killer.chaseTime=0; killer._bloodlustWarned=false; killer._bloodlustWarned2=false;
+    }
+  } else {
+    killer.state = 'patrol';
+  }
+
+  const bloodlustMult = clamp(Math.pow(1.05, killer.chaseTime), 1, 2.0);
+  killer.bloodlustMult = bloodlustMult;
+  if(killer.state==='chase' && bloodlustMult > 1.25 && !killer._bloodlustWarned){
+    killer._bloodlustWarned = true;
+    toast('Your bloodlust is rising — you feel faster!', 'var(--danger)');
+    sfx.bloodlust();
+  }
+  if(killer.state==='chase' && bloodlustMult > 1.7 && !killer._bloodlustWarned2){
+    killer._bloodlustWarned2 = true;
+    toast('Bloodlust peaking — nothing can outrun you now!', 'var(--danger)');
+    sfx.bloodlustPeak();
+  }
+  return bloodlustMult;
+}
+function updateKillerPlayerControl(dt){
+  killer.trapCooldown = Math.max(0, (killer.trapCooldown||0) - dt);
+  killer.cloakCooldown = Math.max(0, (killer.cloakCooldown||0) - dt);
+  killer.cloakTimer = Math.max(0, (killer.cloakTimer||0) - dt);
+  let mvx=0, mvy=0, mag=0;
+  if(joyVector.active && (Math.abs(joyVector.x)>0.06 || Math.abs(joyVector.y)>0.06)){
+    mvx=joyVector.x; mvy=joyVector.y; mag=Math.min(1, Math.hypot(mvx,mvy));
+    const l=Math.hypot(mvx,mvy)||1; mvx/=l; mvy/=l;
+  } else {
+    let dx=0,dy=0;
+    if(keys['w']||keys['arrowup']) dy-=1;
+    if(keys['s']||keys['arrowdown']) dy+=1;
+    if(keys['a']||keys['arrowleft']) dx-=1;
+    if(keys['d']||keys['arrowright']) dx+=1;
+    const l=Math.hypot(dx,dy);
+    if(l>0){ mvx=dx/l; mvy=dy/l; mag=1; }
+  }
+  const bloodlustMult = updateKillerPlayerBloodlust(dt);
+
+  killer.lungeCooldown = Math.max(0, (killer.lungeCooldown||0) - dt);
+  killer._lungeTimer = Math.max(0, (killer._lungeTimer||0) - dt);
+
+  /* ---- class-gated Space / Act button ----
+     Brute: Lunge — a short, committed speed burst on a cooldown, exclusive
+     to this class. Reaper: Soul Snatch — armed the instant a catch lands,
+     and stays armed indefinitely (see armSoulSnatch()) until the button is
+     pressed; pressing it spends the charge for a huge, explosive burst of
+     speed. Stalker: Vanish — fades the Stalker almost entirely from notice
+     for a few seconds and grants a speed boost, on its own cooldown.
+     Trapper has no use for this particular button — its own ability lives
+     on the separate Trap key/button instead. */
+  const specialHeld = !!keys[' '] || touchInteractHeld;
+  const specialJustPressed = specialHeld && !prevKillerLungeHeld;
+  prevKillerLungeHeld = specialHeld;
+
+  if(killer.classKey==='brute'){
+    if(specialJustPressed && killer.lungeCooldown<=0 && mag>0.3){
+      killer.lungeCooldown = 2.6;
+      killer._lungeTimer = 0.3;
+      sfx.lunge(); vibrate(40); triggerShake(2.5, 0.15);
+    }
+  } else if(killer.classKey==='reaper'){
+    // Soul Snatch no longer decays — it stays charged until spent.
+    if(specialJustPressed && killer.soulSnatchReady){
+      killer.soulSnatchReady = false;
+      killer.soulSnatchWindow = 0;
+      killer.soulSnatchTimer = SOUL_SNATCH_DURATION;
+      toast('Soul Snatch — an explosive burst of speed!', '#ff5b4d');
+      sfx.soulSnatch(); vibrate([40,20,60]); triggerShake(3.5,0.25);
+      spawnBurst(killer.x,killer.y,{count:26,colors:['#ff5b4d','#ffb199','#7a1e18'],speed:170,life:0.7,size:3.4});
+    }
+  } else if(killer.classKey==='stalker'){
+    if(specialJustPressed && killer.cloakCooldown<=0){
+      killer.cloakTimer = STALKER_CLOAK_DURATION;
+      killer.cloakCooldown = STALKER_CLOAK_COOLDOWN;
+      toast('Vanish — you fade into the dark...', '#8a2f28');
+      sfx.vanish(); vibrate(30);
+      spawnBurst(killer.x,killer.y,{count:18,colors:['#8a2f28','#3a1512','#5a4020'],speed:90,life:0.6,size:2.8});
+    }
+  }
+  killer.soulSnatchTimer = Math.max(0, (killer.soulSnatchTimer||0)-dt);
+
+  // Trapper: F on PC places a bear trap (mobile has its own dedicated button)
+  const trapHeld = !!keys['f'];
+  if(trapHeld && !prevKillerTrapHeld) tryPlaceTrap();
+  prevKillerTrapHeld = trapHeld;
+
+  const lungeMult = killer._lungeTimer>0 ? 1.9 : (killer.soulSnatchTimer>0 ? SOUL_SNATCH_SPEED_MULT : 1);
+  const accelEase = killer.soulSnatchTimer>0 ? Math.min(1, dt*22) : Math.min(1, dt*10);
+
+  const spd = killer.patrolSpeed*killerPlayerSpeedMult()*killerRampMult()*bloodlustMult*lungeMult*mag;
+  const dvx = mvx*spd, dvy = mvy*spd;
+  const f = accelEase;
+  killer.vx += (dvx-killer.vx)*f;
+  killer.vy += (dvy-killer.vy)*f;
+  killer.x += killer.vx; killer.y += killer.vy;
+  if(mag>0.05) killer.facing = Math.atan2(mvy,mvx);
+  resolveObstacles(killer);
+
+  const kMoveMag = Math.hypot(killer.vx, killer.vy);
+  killer._stepAcc += kMoveMag;
+  if(kMoveMag>0.4 && killer._stepAcc>30){ killer._stepAcc=0; sfx.killerStep(0.6,true); }
+
+  if(killer.cooldown>0){ killer.cooldown -= dt; return; }
+  for(const s of survivors){
+    if(s.state!=='active') continue;
+    if(isConcealed(s)) continue;
+    if(isShielded(s)) continue;
+    if(dist(killer,s) < (killer.r+s.r)*killerCatchRadiusMult()){ catchSurvivorAsKiller(s); break; }
+  }
+}
+function updateClosetWitness(dt){
+  for(const s of survivors){
+    if(s.state!=='active') continue;
+    const d = dist(killer,s);
+    const coverHere = coverObstacleAt(s);
+    const inClosetNow = !!(coverHere && coverHere.closet);
+    const justEnteredCloset = inClosetNow && !s._wasInCloset;
+    s._wasInCloset = inClosetNow;
+    const currentlyBlocked = blockedLine(killer,s);
+    if(justEnteredCloset && d<220 && !currentlyBlocked){
+      s._closetWitnessTimer = 5.5;
+    } else {
+      s._closetWitnessTimer = Math.max(0, (s._closetWitnessTimer||0) - dt*(currentlyBlocked? 4 : 1));
+    }
+  }
+}
+const BUSH_CATCH_RADIUS = 165;
+const BUSH_CATCH_TIME = 1.2;
+const CLOSET_CATCH_RADIUS = 185;
+const CLOSET_CATCH_TIME = 0.65;
+const GENERAL_CATCH_RADIUS = 90;
+const GENERAL_CATCH_TIME = 0.55;
+function updateBushSwatChecks(dt){
+  if(killer.cooldown>0) return;
+  for(const s of survivors){
+    if(s.state!=='active'){ s._exposedTimer=0; s._bushCheckTimer=0; continue; }
+    if(isShielded(s)) continue;
+    const coverRaw = coverObstacleAt(s);
+    const isClosetCover = !!(coverRaw && coverRaw.closet);
+    const isBushCover = !!(coverRaw && !coverRaw.closet && s.crouch);
+    let catchRadius, threshold, kind;
+    if(isClosetCover){
+      const witnessedEntry = (s._closetWitnessTimer||0) > 0;
+      const beingInspected = killer.inspecting && killer.inspectTarget && killer.inspectTarget.ref===coverRaw && dist(s,killer)<50;
+      if(!witnessedEntry && !beingInspected){ s._exposedTimer = Math.max(0,(s._exposedTimer||0)-dt*2); continue; }
+      kind = 'closet';
+      catchRadius = CLOSET_CATCH_RADIUS*killerCatchRadiusMult(); threshold = CLOSET_CATCH_TIME*killerCatchTimeMult();
+    } else if(isBushCover){
+      kind = 'bush';
+      catchRadius = BUSH_CATCH_RADIUS*killerCatchRadiusMult(); threshold = BUSH_CATCH_TIME*killerCatchTimeMult();
+    } else if(killer.state==='chase' && killer.target===s){
+      kind = 'open';
+      catchRadius = GENERAL_CATCH_RADIUS*killerCatchRadiusMult(); threshold = GENERAL_CATCH_TIME*killerCatchTimeMult();
+    } else {
+      s._exposedTimer = Math.max(0,(s._exposedTimer||0)-dt*2);
+      continue;
+    }
+    const d = dist(s, killer);
+    const seen = d < catchRadius && !blockedLine(killer, s);
+    if(seen){
+      s._exposedTimer = (s._exposedTimer||0) + dt;
+    } else {
+      s._exposedTimer = Math.max(0, (s._exposedTimer||0) - dt*2);
+    }
+    if(s._exposedTimer >= threshold){
+      if(tryConsumeSecondWind(s)){ killer.cooldown = 0.4; continue; }
+      s.state='caged'; s.x=CAGE.x+rand(-30,30); s.y=CAGE.y-rand(20,45);
+      s.panicking=false; s.hiding=false; s.rescuerId=null; s._exposedTimer=0;
+      releaseAllClaims(s);
+      if(kind==='closet'){
+        toast(`The closet door was torn open — Survivor ${s.id+1} caught!`, 'var(--danger)');
+        sfx.closetBreak();
+      } else if(kind==='bush'){
+        toast(`The killer spotted you in the brush — Survivor ${s.id+1} caught!`, 'var(--danger)');
+        sfx.caught();
+      } else {
+        toast(`Cornered — Survivor ${s.id+1} caught!`, 'var(--danger)');
+        sfx.caught();
+      }
+      spawnBurst(s.x,s.y,{count:16,colors:['#c1443c','#7a1e18'],speed:100,life:0.6,size:3});
+      triggerShake(6, 0.22);
+      if(s.isPlayer) vibrate([90,50,90]);
+      killer.cooldown = killerCatchCooldown(); killer.state='search'; killer.searchTimer=1.5; killer.lastSeen={x:s.x,y:s.y};
+      killer.inspecting=false;
+      resetBloodlustAfterCatch();
+      armSoulSnatch();
+      return;
+    }
+  }
+}
+function updatePuzzleNoise(dt){
+  if(!puzzleActive) return;
+  puzzleNoiseTimer += dt;
+  if(puzzleNoiseTimer > 26){
+    puzzleNoiseTimer = 0; killer.waypoint = {x:puzzleStation.x, y:puzzleStation.y}; killer.inspecting=false;
+    if(killer.state==='patrol') toast('Something stirs toward the noise...', 'var(--danger)');
+  }
+}
+const PUZZLE_DANGER_RADIUS = 150;
+function updatePuzzleDanger(dt){
+  if(!puzzleActive) return;
+  if(dist(player, killer) < PUZZLE_DANGER_RADIUS){
+    toast('Too close — console abandoned!', 'var(--danger)');
+    sfx.spotted(); dangerFlash = 1; vibrate([50,30,50]);
+    closePuzzle();
+  }
+}
+function updateHeartbeat(dt){
+  dangerFlash = Math.max(0, dangerFlash - dt*1.4);
+  if(playerIsKiller) return;
+  if(player.state!=='active'){ return; }
+  const d = dist(player,killer);
+  const maxD = 820;
+  if(d<maxD){
+    const proximity = Math.pow(clamp(1-d/maxD,0,1), 0.55);
+    heartbeatTimer -= dt;
+    if(heartbeatTimer<=0){
+      sfx.heartbeat(0.05+0.45*proximity);
+      heartbeatTimer = 1.5 - proximity*1.15;
+    }
+  } else {
+    heartbeatTimer = Math.min(heartbeatTimer, 0.4);
+  }
+}
+function updateAmbient(dt){
+  ambientTimer -= dt;
+  if(ambientTimer<=0){
+    if(Math.random()<0.4) sfx.windGust(); else sfx.hoot();
+    ambientTimer = rand(16,34);
+  }
+}
+function updateCagedReminder(dt){
+  if(playerIsKiller) return;
+  const anyCaged = survivors.some(s=>s.state==='caged');
+  if(!anyCaged || player.state!=='active'){ cagedReminderTimer = 0; return; }
+  cagedReminderTimer += dt;
+  if(cagedReminderTimer > 16){
+    cagedReminderTimer = 0;
+    toast('A survivor is still trapped in the cage!', 'var(--danger)');
+  }
+}
+
+/* ---------- HUD ---------- */
+function updateStationHud(){
+  if(playerIsKiller){
+    document.getElementById('stationCount').textContent = survivors.filter(s=>s.state==='caged').length;
+  } else {
+    document.getElementById('stationCount').textContent = solvedCount;
+  }
+}
+function applyRoleHud(){
+  document.getElementById('hudTitle').textContent = playerIsKiller ? 'Survivors Caught' : 'Puzzle Consoles';
+  document.getElementById('statDenom').textContent = playerIsKiller ? '4' : '6';
+  const classLabel = document.getElementById('hudClassLabel');
+  if(!playerIsKiller && player.classKey){
+    const cls = CHARACTER_CLASSES.find(c=>c.key===player.classKey);
+    classLabel.textContent = cls ? `Playing: ${cls.name}` : '';
+  } else if(playerIsKiller && killer.classKey){
+    const cls = KILLER_CLASSES.find(c=>c.key===killer.classKey);
+    let extra = '';
+    if(killer.classKey==='trapper') extra = ` — ${killer.trapsRemaining} trap(s) left`;
+    classLabel.textContent = cls ? `Playing: ${cls.name}${extra}` : '';
+  } else {
+    classLabel.textContent = '';
+  }
+  updateStationHud();
+}
+function renderSurvivorHud(){
+  const row = document.getElementById('survRow'); row.innerHTML='';
+  survivors.forEach(s=>{
+    const d = document.createElement('div');
+    d.className='surv-dot'+(s.state==='caged'?' caged':'')+(s.state==='escaped'?' escaped':'');
+    d.style.background = s.color; row.appendChild(d);
+  });
+}
+function updateBloodlustHud(){
+  const card = document.getElementById('bloodlustCard');
+  const inner = document.getElementById('bloodlustBarInner');
+  if(!card || !inner) return;
+  const relevant = playerIsKiller
+    ? killer.state==='chase'
+    : (killer.state==='chase' && killer.target===player);
+  if(!relevant){ card.style.display='none'; return; }
+  card.style.display='block';
+  const cap = 2.0;
+  const frac = clamp((killer.bloodlustMult-1)/(cap-1), 0, 1);
+  inner.style.width = (frac*100)+'%';
+  inner.style.background = frac>0.7? '#ff2e1c' : (frac>0.35? '#ff5b4d':'#e3a857');
+}
+
+/* ---------- render ---------- */
+function shadeColor(hex, percent){
+  const num = parseInt(hex.slice(1),16);
+  let r=(num>>16)+percent, g=((num>>8)&0x00FF)+percent, b=(num&0x0000FF)+percent;
+  r=clamp(r,0,255)|0; g=clamp(g,0,255)|0; b=clamp(b,0,255)|0;
+  return '#'+(0x1000000+r*0x10000+g*0x100+b).toString(16).slice(1);
+}
+function drawGround(){
+  const focus = viewFocus();
+  ctx.fillStyle='#0d1319';
+  ctx.fillRect(camera.x-2, camera.y-2, VIEW.w+4, VIEW.h+4);
+  const g = ctx.createRadialGradient(focus.x,focus.y,60,focus.x,focus.y,500);
+  g.addColorStop(0,'#1c2833'); g.addColorStop(1,'#080b0e');
+  ctx.fillStyle=g; ctx.fillRect(camera.x-2, camera.y-2, VIEW.w+4, VIEW.h+4);
+  for(const d of dirtPatches){
+    if(d.x+d.rx<camera.x-20||d.x-d.rx>camera.x+VIEW.w+20||d.y+d.ry<camera.y-20||d.y-d.ry>camera.y+VIEW.h+20) continue;
+    ctx.save();
+    ctx.translate(d.x,d.y); ctx.rotate(d.rot);
+    const dg = ctx.createRadialGradient(0,0,0,0,0,Math.max(d.rx,d.ry));
+    dg.addColorStop(0,'rgba(58,46,32,0.22)'); dg.addColorStop(1,'rgba(58,46,32,0)');
+    ctx.fillStyle=dg;
+    ctx.beginPath(); ctx.ellipse(0,0,d.rx,d.ry,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  for(const g2 of grassDecor){
+    if(g2.x<camera.x-20||g2.x>camera.x+VIEW.w+20||g2.y<camera.y-20||g2.y>camera.y+VIEW.h+20) continue;
+    if(g2.blade){
+      ctx.strokeStyle='#3a5c4550'; ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.moveTo(g2.x,g2.y+g2.r*2); ctx.quadraticCurveTo(g2.x+g2.r,g2.y,g2.x+g2.r*0.4,g2.y-g2.r*2.2); ctx.stroke();
+    } else {
+      ctx.fillStyle='#2a4a3540';
+      ctx.beginPath(); ctx.arc(g2.x,g2.y,g2.r,0,Math.PI*2); ctx.fill();
+    }
+  }
+}
+function updateFogParticles(dt){
+  for(const p of fogParticles){
+    p.x += p.vx*dt; p.y += p.vy*dt;
+    if(p.x<-100) p.x=WORLD.w+100; if(p.x>WORLD.w+100) p.x=-100;
+    if(p.y<-100) p.y=WORLD.h+100; if(p.y>WORLD.h+100) p.y=-100;
+  }
+}
+function drawFogParticles(){
+  for(const p of fogParticles){
+    if(p.x<camera.x-120||p.x>camera.x+VIEW.w+120||p.y<camera.y-120||p.y>camera.y+VIEW.h+120) continue;
+    const g = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+    g.addColorStop(0, `rgba(180,200,210,${p.a})`); g.addColorStop(1,'rgba(180,200,210,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+  }
+}
+function drawCampfires(){
+  for(const c of campfires){
+    if(c.x<camera.x-100||c.x>camera.x+VIEW.w+100||c.y<camera.y-100||c.y>camera.y+VIEW.h+100) continue;
+    const flick = 0.75+0.25*Math.sin(Date.now()/140 + c.flicker)+0.08*Math.sin(Date.now()/57+c.flicker*2);
+    const glow = ctx.createRadialGradient(c.x,c.y,4,c.x,c.y,95*flick);
+    glow.addColorStop(0, `rgba(255,150,60,${0.26*flick})`);
+    glow.addColorStop(0.5, `rgba(255,110,40,${0.1*flick})`);
+    glow.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(c.x,c.y,95,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(c.x,c.y+10,20,7,0,0,Math.PI*2); ctx.fillStyle='#00000050'; ctx.fill();
+    ctx.fillStyle='#2c2a24'; ctx.strokeStyle='#141310'; ctx.lineWidth=1;
+    for(let i=0;i<7;i++){ const ang=i/7*Math.PI*2; ctx.beginPath(); ctx.arc(c.x+Math.cos(ang)*14,c.y+Math.sin(ang)*14,4.2,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+    ctx.strokeStyle='#3a2415'; ctx.lineWidth=4.5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(c.x-9,c.y+5); ctx.lineTo(c.x+9,c.y-5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c.x-9,c.y-5); ctx.lineTo(c.x+9,c.y+5); ctx.stroke();
+    ctx.lineCap='butt';
+    ctx.fillStyle=`rgba(255,150,40,${0.9*flick})`;
+    ctx.beginPath(); ctx.ellipse(c.x,c.y-7*flick,5.5,11*flick,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=`rgba(255,210,110,${0.9*flick})`;
+    ctx.beginPath(); ctx.ellipse(c.x,c.y-4*flick,2.8,6*flick,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=`rgba(255,250,220,${0.85*flick})`;
+    ctx.beginPath(); ctx.ellipse(c.x,c.y-2*flick,1.2,3*flick,0,0,Math.PI*2); ctx.fill();
+  }
+}
+function drawHouses(){
+  for(const h of houseMeta){
+    if(h.x+h.w<camera.x-20||h.x>camera.x+VIEW.w+20||h.y+h.h<camera.y-20||h.y>camera.y+VIEW.h+20) continue;
+    const p = h.palette;
+    const ov = 7;
+    ctx.fillStyle='rgba(0,0,0,0.4)';
+    ctx.fillRect(h.x+6,h.y+8,h.w,h.h);
+    ctx.fillStyle=p.roofDark;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(h.x-ov,h.y-ov,h.w+ov*2,h.h+ov*2,5); else ctx.rect(h.x-ov,h.y-ov,h.w+ov*2,h.h+ov*2);
+    ctx.fill();
+    const horiz = h.w>=h.h;
+    const grad = horiz? ctx.createLinearGradient(h.x,h.y,h.x,h.y+h.h) : ctx.createLinearGradient(h.x,h.y,h.x+h.w,h.y);
+    grad.addColorStop(0, p.roof);
+    grad.addColorStop(0.5, shadeColor(p.roof, 22));
+    grad.addColorStop(1, p.roof);
+    ctx.fillStyle=grad; ctx.fillRect(h.x,h.y,h.w,h.h);
+    ctx.strokeStyle=p.roofDark; ctx.lineWidth=2.4;
+    ctx.beginPath();
+    if(horiz){ ctx.moveTo(h.x+4,h.y+h.h/2); ctx.lineTo(h.x+h.w-4,h.y+h.h/2); }
+    else { ctx.moveTo(h.x+h.w/2,h.y+4); ctx.lineTo(h.x+h.w/2,h.y+h.h-4); }
+    ctx.stroke();
+    ctx.strokeStyle='rgba(0,0,0,0.22)'; ctx.lineWidth=1;
+    const step=13;
+    if(horiz){ for(let yy=h.y+step; yy<h.y+h.h; yy+=step){ ctx.beginPath(); ctx.moveTo(h.x+3,yy); ctx.lineTo(h.x+h.w-3,yy); ctx.stroke(); } }
+    else { for(let xx=h.x+step; xx<h.x+h.w; xx+=step){ ctx.beginPath(); ctx.moveTo(xx,h.y+3); ctx.lineTo(xx,h.y+h.h-3); ctx.stroke(); } }
+    ctx.strokeStyle=p.trim; ctx.lineWidth=1.6;
+    ctx.strokeRect(h.x+1,h.y+1,h.w-2,h.h-2);
+
+    const t=h.t, doorW=h.doorW;
+    if(h.doors.n){ const gs=h.x+(h.w-doorW)/2; ctx.fillStyle='#100a05'; ctx.fillRect(gs,h.y-ov-2,doorW,t+ov+3); ctx.strokeStyle=p.trim; ctx.lineWidth=2; ctx.strokeRect(gs,h.y-ov-2,doorW,t+ov+3); }
+    if(h.doors.s){ const gs=h.x+(h.w-doorW)/2; ctx.fillStyle='#100a05'; ctx.fillRect(gs,h.y+h.h-t,doorW,t+ov+3); ctx.strokeStyle=p.trim; ctx.lineWidth=2; ctx.strokeRect(gs,h.y+h.h-t,doorW,t+ov+3); }
+    if(h.doors.w){ const gs=h.y+(h.h-doorW)/2; ctx.fillStyle='#100a05'; ctx.fillRect(h.x-ov-2,gs,t+ov+3,doorW); ctx.strokeStyle=p.trim; ctx.lineWidth=2; ctx.strokeRect(h.x-ov-2,gs,t+ov+3,doorW); }
+    if(h.doors.e){ const gs=h.y+(h.h-doorW)/2; ctx.fillStyle='#100a05'; ctx.fillRect(h.x+h.w-t,gs,t+ov+3,doorW); ctx.strokeStyle=p.trim; ctx.lineWidth=2; ctx.strokeRect(h.x+h.w-t,gs,t+ov+3,doorW); }
+
+    const glow = 0.4+0.25*Math.sin(Date.now()/900+h.seed*10);
+    if(!h.doors.n){ for(const fx of [0.27,0.73]){ drawWindow(h.x+h.w*fx, h.y+2, glow); } }
+    if(!h.doors.s){ for(const fx of [0.27,0.73]){ drawWindow(h.x+h.w*fx, h.y+h.h-2, glow); } }
+    if(!h.doors.w){ for(const fy of [0.3,0.7]){ drawWindow(h.x+2, h.y+h.h*fy, glow); } }
+    if(!h.doors.e){ for(const fy of [0.3,0.7]){ drawWindow(h.x+h.w-2, h.y+h.h*fy, glow); } }
+  }
+}
+function drawWindow(wx,wy,glow){
+  ctx.save();
+  ctx.fillStyle=`rgba(255,205,120,${0.16+glow*0.5})`;
+  ctx.beginPath(); ctx.arc(wx,wy,7,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=`rgba(255,220,150,${0.55+glow*0.4})`;
+  ctx.fillRect(wx-3,wy-3,6,6);
+  ctx.strokeStyle='rgba(20,14,8,0.7)'; ctx.lineWidth=1;
+  ctx.strokeRect(wx-3,wy-3,6,6);
+  ctx.beginPath(); ctx.moveTo(wx,wy-3); ctx.lineTo(wx,wy+3); ctx.moveTo(wx-3,wy); ctx.lineTo(wx+3,wy); ctx.stroke();
+  ctx.restore();
+}
+function drawObstacles(){
+  for(const o of obstacles){
+    if(o.house) continue;
+    if(o.x+o.w<camera.x-10||o.x>camera.x+VIEW.w+10||o.y+o.h<camera.y-10||o.y>camera.y+VIEW.h+10) continue;
+    if(o.doorway){
+      if(o.blockTimer>0){
+        ctx.fillStyle='#5a4326'; ctx.strokeStyle='#241a0d'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.rect(o.x,o.y,o.w,o.h); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle='#e3a857aa'; ctx.lineWidth=2;
+        ctx.beginPath();
+        ctx.moveTo(o.x,o.y); ctx.lineTo(o.x+o.w,o.y+o.h);
+        ctx.moveTo(o.x+o.w,o.y); ctx.lineTo(o.x,o.y+o.h);
+        ctx.stroke();
+      } else if(o.cooldownTimer<=0){
+        ctx.save();
+        ctx.strokeStyle='#e3a85755'; ctx.setLineDash([4,4]); ctx.lineWidth=2;
+        ctx.strokeRect(o.x-2,o.y-2,o.w+4,o.h+4);
+        ctx.restore();
+      }
+      continue;
+    }
+    if(o.closet){
+      const cx=o.x+o.w/2, cy=o.y+o.h/2;
+      ctx.beginPath(); ctx.ellipse(cx,cy+o.h*0.46,o.w*0.42,o.h*0.17,0,0,Math.PI*2);
+      ctx.fillStyle='#00000050'; ctx.fill();
+      const wgrad = ctx.createLinearGradient(o.x,o.y,o.x+o.w,o.y);
+      wgrad.addColorStop(0,'#20160e'); wgrad.addColorStop(0.5,'#382817'); wgrad.addColorStop(1,'#20160e');
+      ctx.fillStyle=wgrad; ctx.strokeStyle='#120b06'; ctx.lineWidth=2;
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(o.x,o.y,o.w,o.h,3); else ctx.rect(o.x,o.y,o.w,o.h);
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle='rgba(0,0,0,0.45)'; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.moveTo(cx,o.y+2); ctx.lineTo(cx,o.y+o.h-2); ctx.stroke();
+      ctx.strokeStyle='rgba(0,0,0,0.28)'; ctx.lineWidth=1;
+      for(let yy=o.y+5; yy<o.y+o.h-3; yy+=6){ ctx.beginPath(); ctx.moveTo(o.x+2,yy); ctx.lineTo(o.x+o.w-2,yy); ctx.stroke(); }
+      ctx.fillStyle='#c9a24a';
+      ctx.beginPath(); ctx.arc(cx-4,cy,1.8,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx+4,cy,1.8,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(0,0,0,0.32)'; ctx.fillRect(o.x,o.y,o.w,3);
+      continue;
+    }
+    const cx=o.x+o.w/2, cy=o.y+o.h/2;
+    ctx.beginPath(); ctx.ellipse(cx,cy+o.h*0.42,o.w*0.42,o.h*0.18,0,0,Math.PI*2);
+    ctx.fillStyle='#00000055'; ctx.fill();
+    if(o.solid){
+      const seed = hashSeed(o.x,o.y);
+      const bumps=4;
+      ctx.beginPath();
+      for(let i=0;i<bumps;i++){
+        const ang=i/bumps*Math.PI*2+seed*3;
+        const rx=cx+Math.cos(ang)*o.w*0.44, ry=cy+Math.sin(ang)*o.h*0.44;
+        ctx.ellipse(rx,ry,o.w*0.32,o.h*0.32,0,0,Math.PI*2);
+      }
+      const rg = ctx.createRadialGradient(cx-o.w*0.18,cy-o.h*0.2,2,cx,cy,Math.max(o.w,o.h)*0.62);
+      rg.addColorStop(0,'#3d4a38'); rg.addColorStop(0.55,'#232c20'); rg.addColorStop(1,'#0f130d');
+      ctx.fillStyle=rg; ctx.fill();
+      ctx.strokeStyle='#0a0d08'; ctx.lineWidth=2; ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,0.09)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(cx-o.w*0.22,cy-o.h*0.1); ctx.lineTo(cx+o.w*0.05,cy+o.h*0.08); ctx.lineTo(cx+o.w*0.18,cy-o.h*0.05); ctx.stroke();
+      ctx.fillStyle='rgba(110,140,80,0.28)';
+      ctx.beginPath(); ctx.ellipse(cx+o.w*0.16,cy+o.h*0.2,o.w*0.14,o.h*0.09,0.4,0,Math.PI*2); ctx.fill();
+    } else {
+      const seed = o.tuftSeed||0;
+      const hueShift = Math.sin(seed*3.1)*10;
+      ctx.fillStyle = `hsla(${118+hueShift}, 22%, 13%, 0.5)`;
+      ctx.beginPath(); ctx.ellipse(cx,cy,o.w*0.46,o.h*0.4,0,0,Math.PI*2); ctx.fill();
+      const tufts=6;
+      for(let i=0;i<tufts;i++){
+        const ang=i/tufts*Math.PI*2+0.4+seed;
+        const rx=cx+Math.cos(ang)*o.w*0.32, ry=cy+Math.sin(ang)*o.h*0.32;
+        const tr = o.w*0.24;
+        const tg = ctx.createRadialGradient(rx-tr*0.3,ry-tr*0.3,1,rx,ry,tr);
+        tg.addColorStop(0, `hsla(${123+hueShift},36%,36%,0.75)`);
+        tg.addColorStop(1, `hsla(${115+hueShift},26%,17%,0.55)`);
+        ctx.fillStyle=tg; ctx.strokeStyle=`hsla(${118+hueShift},30%,44%,0.5)`; ctx.lineWidth=1.4;
+        ctx.beginPath(); ctx.ellipse(rx,ry,tr,tr*0.82,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillStyle=`hsla(${120+hueShift},30%,50%,0.4)`;
+      ctx.beginPath(); ctx.ellipse(cx-o.w*0.1,cy-o.h*0.14,o.w*0.1,o.h*0.06,0.3,0,Math.PI*2); ctx.fill();
+    }
+  }
+}
+function drawGates(){
+  for(const g of GATES){
+    ctx.save();
+    const pillarW=15, pillarH=58;
+    for(const side of [-1,1]){
+      const px = g.x+side*(g.r+7);
+      const pg = ctx.createLinearGradient(px-pillarW/2,0,px+pillarW/2,0);
+      pg.addColorStop(0,'#2a2a2a'); pg.addColorStop(0.5,'#4e4e4a'); pg.addColorStop(1,'#242422');
+      ctx.fillStyle=pg;
+      ctx.fillRect(px-pillarW/2, g.y-pillarH/2, pillarW, pillarH);
+      ctx.strokeStyle='#141414'; ctx.lineWidth=1.5;
+      ctx.strokeRect(px-pillarW/2, g.y-pillarH/2, pillarW, pillarH);
+      ctx.fillStyle='#5c5c56';
+      ctx.fillRect(px-pillarW/2-3, g.y-pillarH/2-6, pillarW+6, 7);
+      ctx.strokeStyle='#1c1c1a'; ctx.lineWidth=1;
+      ctx.strokeRect(px-pillarW/2-3, g.y-pillarH/2-6, pillarW+6, 7);
+    }
+    if(gatesOpen){
+      const beam = ctx.createLinearGradient(g.x,g.y-280,g.x,g.y);
+      beam.addColorStop(0,'rgba(159,216,255,0)'); beam.addColorStop(1,'rgba(159,216,255,0.4)');
+      ctx.fillStyle=beam; ctx.fillRect(g.x-20,g.y-280,40,280);
+    }
+    ctx.beginPath(); ctx.arc(g.x,g.y,g.r,0,Math.PI*2);
+    const disc = ctx.createRadialGradient(g.x,g.y,2,g.x,g.y,g.r);
+    if(gatesOpen){ disc.addColorStop(0,'#e8f8ff'); disc.addColorStop(0.55,'#4a90b8'); disc.addColorStop(1,'#123a44'); }
+    else { disc.addColorStop(0,'#2c2c2c'); disc.addColorStop(1,'#0e0e0e'); }
+    ctx.fillStyle=disc; ctx.fill();
+    ctx.lineWidth=4; ctx.strokeStyle = gatesOpen? '#9fd8ff':'#3a3a3a'; ctx.stroke();
+    if(!gatesOpen){
+      ctx.save();
+      ctx.beginPath(); ctx.arc(g.x,g.y,g.r-2,0,Math.PI*2); ctx.clip();
+      ctx.strokeStyle='#1c1c1c'; ctx.lineWidth=3;
+      for(let bx=-g.r; bx<=g.r; bx+=10){ ctx.beginPath(); ctx.moveTo(g.x+bx,g.y-g.r); ctx.lineTo(g.x+bx,g.y+g.r); ctx.stroke(); }
+      ctx.strokeStyle='#3c3c3c'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(g.x-g.r,g.y); ctx.lineTo(g.x+g.r,g.y); ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle='#e3a85766'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(g.x,g.y,g.r*0.4,0,Math.PI*2); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(g.x,g.y,g.r*0.55 + Math.sin(Date.now()/220)*4,0,Math.PI*2);
+      ctx.strokeStyle='#c7ecff'; ctx.lineWidth=2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(g.x,g.y,g.r+8+Math.sin(Date.now()/220)*3,0,Math.PI*2);
+      ctx.strokeStyle='#9fd8ff55'; ctx.lineWidth=6; ctx.stroke();
+      ctx.beginPath(); ctx.arc(g.x,g.y,g.r+17+Math.cos(Date.now()/260)*3,0,Math.PI*2);
+      ctx.strokeStyle='#9fd8ff33'; ctx.lineWidth=3; ctx.stroke();
+    }
+    ctx.fillStyle = gatesOpen? '#c7ecff':'#5a6870';
+    ctx.font='bold 12px IBM Plex Mono'; ctx.textAlign='center';
+    ctx.fillText(gatesOpen? 'EXIT — OPEN':'EXIT (locked)', g.x, g.y-g.r-20);
+    ctx.restore();
+  }
+}
+function drawCage(){
+  ctx.save(); ctx.translate(CAGE.x,CAGE.y);
+  ctx.beginPath(); ctx.ellipse(0,36,46,15,0,0,Math.PI*2); ctx.fillStyle='#00000060'; ctx.fill();
+  const cgrad = ctx.createLinearGradient(-36,-32,36,32);
+  cgrad.addColorStop(0,'#241512'); cgrad.addColorStop(0.5,'#2e1a16'); cgrad.addColorStop(1,'#1c100d');
+  ctx.fillStyle=cgrad; ctx.strokeStyle='#4a2420'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(-36,-32,72,64,6); else ctx.rect(-36,-32,72,64);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#3a1e1a';
+  [[-36,-32],[32,-32],[-36,28],[32,28]].forEach(([px,py])=> ctx.fillRect(px,py,4,4));
+  ctx.strokeStyle='#c1443c99'; ctx.lineWidth=2.4;
+  for(let i=-24;i<=24;i+=10){ ctx.beginPath(); ctx.moveTo(i,-30); ctx.lineTo(i,30); ctx.stroke(); }
+  ctx.strokeStyle='rgba(170,90,40,0.32)'; ctx.lineWidth=1.4;
+  for(let i=-20;i<=20;i+=13){ ctx.beginPath(); ctx.moveTo(i,-28); ctx.lineTo(i+3,30); ctx.stroke(); }
+  ctx.fillStyle='#8a7a3a'; ctx.fillRect(-3,-3,6,9);
+  ctx.strokeStyle='#5a4e22'; ctx.lineWidth=1.4; ctx.strokeRect(-3,-3,6,9);
+  ctx.restore();
+  survivors.filter(s=>s.state==='caged').forEach((s,i)=>{
+    ctx.beginPath(); ctx.fillStyle=s.color; ctx.globalAlpha=0.85;
+    ctx.arc(CAGE.x-18+i*12, CAGE.y, 6,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+  });
+  if(nearCage && rescueProgress>0){
+    const frac = rescueProgress/RESCUE_TARGET;
+    ctx.save(); ctx.translate(CAGE.x, CAGE.y-52);
+    ctx.beginPath(); ctx.arc(0,0,15,0,Math.PI*2);
+    ctx.strokeStyle='#3a2a2a'; ctx.lineWidth=4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0,0,15,-Math.PI/2,-Math.PI/2+Math.PI*2*frac);
+    ctx.strokeStyle= frac>0.8? '#7fd68f':'#e3a857'; ctx.lineWidth=4; ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.font='bold 11px IBM Plex Mono'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(Math.round(frac*100)+'%', 0, 1);
+    ctx.restore();
+  }
+}
+function drawStations(){
+  for(const st of stations){
+    ctx.beginPath(); ctx.ellipse(st.x,st.y+24,25,8,0,0,Math.PI*2); ctx.fillStyle='#00000048'; ctx.fill();
+    ctx.fillStyle='#1c1712'; ctx.strokeStyle='#0c0906'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(st.x,st.y+11,st.r+9,st.r*0.52,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    const pulse = st.solved? 0 : Math.sin(Date.now()/400)*2;
+    ctx.beginPath(); ctx.arc(st.x,st.y,st.r+pulse,0,Math.PI*2);
+    const sg = ctx.createRadialGradient(st.x-6,st.y-6,2,st.x,st.y,st.r+7);
+    sg.addColorStop(0, st.solved? '#3f5a3f':'#3a2c14');
+    sg.addColorStop(1, st.solved? '#1c261c':'#1c140a');
+    ctx.fillStyle = sg; ctx.fill();
+    ctx.lineWidth=3; ctx.strokeStyle = st.solved? '#7fd68f' : '#e3a857'; ctx.stroke();
+    ctx.strokeStyle = st.solved? '#7fd68f':'#e3a857'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(st.x,st.y-st.r); ctx.lineTo(st.x,st.y-st.r-16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(st.x,st.y-st.r-8); ctx.lineTo(st.x+7,st.y-st.r-12); ctx.stroke();
+    const blink = 0.5+0.5*Math.sin(Date.now()/(st.solved?600:250));
+    ctx.fillStyle = st.solved? `rgba(127,214,143,${blink})` : `rgba(227,168,87,${blink})`;
+    ctx.beginPath(); ctx.arc(st.x,st.y-st.r-16,3.2,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.35)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(st.x-st.r*0.5,st.y+st.r*0.3); ctx.lineTo(st.x+st.r*0.5,st.y+st.r*0.3); ctx.stroke();
+    if(!st.solved){
+      const frac = st.round/st.roundsNeeded;
+      ctx.beginPath(); ctx.arc(st.x,st.y,st.r+9,-Math.PI/2, -Math.PI/2 + Math.PI*2*frac);
+      ctx.strokeStyle='#e3a857'; ctx.lineWidth=3; ctx.stroke();
+    }
+  }
+}
+function drawSurvivor(s){
+  if(s.state==='escaped') return;
+  ctx.beginPath(); ctx.ellipse(s.x,s.y+s.r*0.8,s.r*0.9,s.r*0.35,0,0,Math.PI*2);
+  ctx.fillStyle='#00000044'; ctx.fill();
+  ctx.save();
+  ctx.globalAlpha = s.state==='caged'? 0.35 : (s.crouch? 0.7:1);
+  ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+  ctx.fillStyle = s.color; ctx.fill();
+  if(s.isPlayer){ ctx.lineWidth=2; ctx.strokeStyle='#fff'; ctx.stroke(); }
+  if(isSpectating() && spectateTarget && spectateTarget.kind==='survivor' && spectateTarget.id===s.id){
+    ctx.lineWidth=2; ctx.strokeStyle='#9fd8ff'; ctx.stroke();
+  }
+  if(s.state==='active' && s.snareTimer>0){
+    ctx.save();
+    ctx.strokeStyle='#c1443c'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r+5,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  if(s.state==='active' && s.adrenalineTimer>0){
+    ctx.save();
+    const pulse = 0.5+0.5*Math.sin(Date.now()/90);
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r+3+pulse*1.5,0,Math.PI*2);
+    ctx.strokeStyle=`rgba(255,139,122,${0.5+0.3*pulse})`; ctx.lineWidth=2; ctx.stroke();
+    ctx.restore();
+  }
+  if(s.state==='active' && (s.crouch || isConcealed(s))){
+    const hidden = isConcealed(s);
+    ctx.save();
+    ctx.setLineDash(hidden? [4,4] : [2,6]);
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r+7+Math.sin(Date.now()/300)*1.5,0,Math.PI*2);
+    ctx.strokeStyle = hidden? '#7fd68fbb' : '#9fd8ff88';
+    ctx.lineWidth=1.5; ctx.stroke();
+    ctx.restore();
+  }
+  if(s.isPlayer && s.state==='active' && s.sprinting){
+    ctx.save();
+    ctx.globalAlpha=0.35;
+    ctx.beginPath();
+    ctx.moveTo(s.x-Math.cos(s.facing)*s.r*1.6, s.y-Math.sin(s.facing)*s.r*1.6);
+    ctx.lineTo(s.x-Math.cos(s.facing+0.5)*s.r*3.2, s.y-Math.sin(s.facing+0.5)*s.r*3.2);
+    ctx.lineTo(s.x-Math.cos(s.facing-0.5)*s.r*3.2, s.y-Math.sin(s.facing-0.5)*s.r*3.2);
+    ctx.closePath(); ctx.fillStyle='#7fd6e8'; ctx.fill();
+    ctx.restore();
+  }
+  if(!s.isPlayer && s.state==='active' && s.panicking && !s.hiding){
+    ctx.save();
+    ctx.globalAlpha=0.3;
+    ctx.beginPath();
+    ctx.moveTo(s.x-Math.cos(s.facing)*s.r*1.6, s.y-Math.sin(s.facing)*s.r*1.6);
+    ctx.lineTo(s.x-Math.cos(s.facing+0.5)*s.r*3.2, s.y-Math.sin(s.facing+0.5)*s.r*3.2);
+    ctx.lineTo(s.x-Math.cos(s.facing-0.5)*s.r*3.2, s.y-Math.sin(s.facing-0.5)*s.r*3.2);
+    ctx.closePath(); ctx.fillStyle=s.color; ctx.fill();
+    ctx.restore();
+  }
+  if(s.state==='active'){
+    ctx.beginPath();
+    ctx.moveTo(s.x+Math.cos(s.facing)*s.r*1.3, s.y+Math.sin(s.facing)*s.r*1.3);
+    ctx.lineTo(s.x+Math.cos(s.facing+2.4)*s.r*0.7, s.y+Math.sin(s.facing+2.4)*s.r*0.7);
+    ctx.lineTo(s.x+Math.cos(s.facing-2.4)*s.r*0.7, s.y+Math.sin(s.facing-2.4)*s.r*0.7);
+    ctx.closePath(); ctx.fillStyle='#ffffffcc'; ctx.fill();
+  }
+  ctx.restore();
+}
+function drawKiller(){
+  const cloakActive = killer.classKey==='stalker' && killer.cloakTimer>0;
+  ctx.save();
+  if(cloakActive) ctx.globalAlpha = 0.3 + 0.14*Math.sin(Date.now()/100);
+  ctx.beginPath(); ctx.ellipse(killer.x,killer.y+12,18,7,0,0,Math.PI*2); ctx.fillStyle='#00000055'; ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(killer.x,killer.y,killer.r,0,Math.PI*2);
+  ctx.fillStyle='#1a0505'; ctx.fill();
+  ctx.lineWidth=2;
+  ctx.strokeStyle= killer.state==='chase'? '#ff5b4d': killer.state==='search'? '#e3a857':'#5a2a24';
+  ctx.stroke();
+  const fx=Math.cos(killer.facing), fy=Math.sin(killer.facing);
+  ctx.fillStyle='#ff5b4d';
+  ctx.beginPath(); ctx.arc(killer.x+fx*5-fy*4,killer.y+fy*5+fx*4,1.8,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(killer.x+fx*5+fy*4,killer.y+fy*5-fx*4,1.8,0,Math.PI*2); ctx.fill();
+  if(isSpectating() && spectateTarget && spectateTarget.kind==='killer'){
+    ctx.lineWidth=2; ctx.strokeStyle='#9fd8ff'; ctx.stroke();
+  }
+  ctx.restore();
+  if(killer.isPlayer){
+    ctx.save();
+    ctx.beginPath(); ctx.arc(killer.x,killer.y,killer.r+3,0,Math.PI*2);
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.restore();
+  }
+  if(cloakActive){
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath(); ctx.arc(killer.x,killer.y,killer.r+7+Math.sin(Date.now()/130)*2,0,Math.PI*2);
+    ctx.strokeStyle='#8a2f28'; ctx.lineWidth=2; ctx.setLineDash([3,4]); ctx.stroke();
+    ctx.restore();
+  }
+  if(killer._lungeTimer>0){
+    ctx.save();
+    ctx.globalAlpha = 0.55*(killer._lungeTimer/0.3);
+    const bx=Math.cos(killer.facing), by=Math.sin(killer.facing);
+    ctx.beginPath();
+    ctx.moveTo(killer.x-bx*killer.r*0.8-by*killer.r*0.9, killer.y-by*killer.r*0.8+bx*killer.r*0.9);
+    ctx.lineTo(killer.x-bx*killer.r*0.8+by*killer.r*0.9, killer.y-by*killer.r*0.8-bx*killer.r*0.9);
+    ctx.lineTo(killer.x-bx*killer.r*3.4, killer.y-by*killer.r*3.4);
+    ctx.closePath(); ctx.fillStyle='#ff5b4d'; ctx.fill();
+    ctx.restore();
+  }
+  if(killer.soulSnatchTimer>0){
+    ctx.save();
+    ctx.globalAlpha = 0.5*(killer.soulSnatchTimer/SOUL_SNATCH_DURATION);
+    ctx.beginPath(); ctx.arc(killer.x,killer.y,killer.r+9+Math.sin(Date.now()/90)*2,0,Math.PI*2);
+    ctx.strokeStyle='#ff5b4d'; ctx.lineWidth=3; ctx.stroke();
+    ctx.restore();
+  }
+  if(killer.state==='chase'){
+    const bl = killer.bloodlustMult||1;
+    const pulseSpeed = 120 - (bl-1)*90;
+    ctx.beginPath(); ctx.arc(killer.x,killer.y,killer.r+6+Math.sin(Date.now()/Math.max(40,pulseSpeed))*2,0,Math.PI*2);
+    ctx.strokeStyle = bl>1.25? `rgba(255,80,60,${0.45+ (bl-1)*0.4})` : '#ff5b4d55';
+    ctx.lineWidth= 3 + (bl-1)*4;
+    ctx.stroke();
+    if(bl>1.4){
+      ctx.beginPath(); ctx.arc(killer.x,killer.y,killer.r+13+Math.sin(Date.now()/Math.max(40,pulseSpeed)+1)*3,0,Math.PI*2);
+      ctx.strokeStyle = `rgba(255,46,28,${(bl-1)*0.35})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function drawMoon(){
+  ctx.save();
+  const mx=VIEW.w-70, my=64;
+  const g = ctx.createRadialGradient(mx,my,4,mx,my,60);
+  g.addColorStop(0,'#eaf6ff'); g.addColorStop(0.5,'#cfe9ff44'); g.addColorStop(1,'#cfe9ff00');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(mx,my,60,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#eef8ff'; ctx.beginPath(); ctx.arc(mx,my,22,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#d8ecff88';
+  ctx.beginPath(); ctx.arc(mx-6,my-4,4,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx+7,my+6,3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx-2,my+9,2,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawEdgeArrow(target, color, label, ringIndex){
+  const sx=target.x-camera.x, sy=target.y-camera.y;
+  const onScreen = sx>10 && sx<VIEW.w-10 && sy>10 && sy<VIEW.h-10;
+  if(onScreen) return;
+  const cx=VIEW.w/2, cy=VIEW.h/2;
+  const focus = viewFocus();
+  const ang = Math.atan2(target.y-focus.y, target.x-focus.x);
+  const margin = 44 + ringIndex*30;
+  const halfW=VIEW.w/2-margin, halfH=VIEW.h/2-margin;
+  const cosA=Math.cos(ang), sinA=Math.sin(ang);
+  const t = Math.min(halfW/Math.max(Math.abs(cosA),1e-6), halfH/Math.max(Math.abs(sinA),1e-6));
+  const px=cx+cosA*t, py=cy+sinA*t;
+  ctx.save(); ctx.translate(px,py); ctx.rotate(ang);
+  ctx.fillStyle=color; ctx.beginPath();
+  ctx.moveTo(16,0); ctx.lineTo(-11,-10); ctx.lineTo(-11,10); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle=color+'dd'; ctx.font='11px IBM Plex Mono'; ctx.textAlign='center';
+  ctx.fillText(label, px, py + (sinA>0? 26:-16));
+}
+function drawEdgeIndicators(){
+  if(playerIsKiller) return;
+  if(isSpectating()) return;
+  const markers = [];
+  const cagedAlly = survivors.some(s=>s.state==='caged');
+  if(cagedAlly){
+    markers.push({t:CAGE, color:'#ff6b5c', label:'ALLY CAGED'});
+  }
+  if(gatesOpen){
+    let best=null,bd=Infinity;
+    for(const g of GATES){ const d=dist(player,g); if(d<bd){bd=d;best=g;} }
+    markers.push({t:best, color:'#9fd8ff', label:'EXIT '+Math.round(bd)+'m'});
+  } else {
+    const open = stations.filter(s=>!s.solved);
+    if(open.length){
+      let best=null,bd=Infinity;
+      for(const st of open){ const d=dist(player,st); if(d<bd){bd=d;best=st;} }
+      markers.push({t:best, color:'#e3a857', label:'CONSOLE '+Math.round(bd)+'m'});
+    }
+  }
+  if(killerTagTimer>0){
+    markers.push({t:killer, color:'#9be08b', label:'KILLER SPOTTED'});
+  }
+  markers.slice(0,2).forEach((m,i)=> drawEdgeArrow(m.t, m.color, m.label, i));
+}
+function drawVignette(){
+  const focus = viewFocus();
+  const d = playerIsKiller ? Infinity : dist(focus,killer);
+  const t = clamp(1 - d/500, 0, 1);
+  const g = ctx.createRadialGradient(VIEW.w/2,VIEW.h/2,VIEW.h*0.2,VIEW.w/2,VIEW.h/2,VIEW.h*0.75);
+  g.addColorStop(0,'rgba(0,0,0,0)');
+  g.addColorStop(1, t>0? `rgba(120,10,10,${0.28*t})` : 'rgba(0,0,0,0.28)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,VIEW.w,VIEW.h);
+  if(dangerFlash>0){
+    ctx.fillStyle = `rgba(193,68,60,${0.22*dangerFlash})`;
+    ctx.fillRect(0,0,VIEW.w,VIEW.h);
+  }
+  if(!playerIsKiller && !isSpectating() && player.state==='active'){
+    const proximity = Math.pow(clamp(1-d/820,0,1), 0.55);
+    if(proximity>0.05){
+      const pulse = 0.5+0.5*Math.sin(Date.now()/ (260 - proximity*140));
+      const g2 = ctx.createRadialGradient(VIEW.w/2,VIEW.h/2,VIEW.h*0.55,VIEW.w/2,VIEW.h/2,VIEW.h*0.85);
+      g2.addColorStop(0,'rgba(0,0,0,0)');
+      g2.addColorStop(1, `rgba(150,20,20,${0.12*proximity*pulse})`);
+      ctx.fillStyle=g2; ctx.fillRect(0,0,VIEW.w,VIEW.h);
+    }
+  }
+  if(isSpectating()){
+    ctx.save();
+    ctx.strokeStyle='rgba(159,216,255,0.35)'; ctx.lineWidth=3;
+    ctx.strokeRect(3,3,VIEW.w-6,VIEW.h-6);
+    ctx.restore();
+  }
+  if(gameStarted && !gameOver){
+    const lateness = clamp(1 - timeLeft/360, 0, 1);
+    if(lateness>0.5){
+      const t2 = (lateness-0.5)*2;
+      ctx.save();
+      ctx.globalAlpha = t2*0.16;
+      ctx.fillStyle = '#2a0806';
+      ctx.fillRect(0,0,VIEW.w,VIEW.h);
+      ctx.restore();
+    }
+  }
+}
+/* ---------- minimap: the killer gets NO minimap at all — no map, no
+   survivor blips, nothing. They hunt purely by sight, sound (the heartbeat/
+   footstep cues), and memory of the woods. Only survivors ever see this. ---------- */
+function drawMinimap(){
+  if(playerIsKiller) return;
+  const mw=170, mh=Math.round(170*WORLD.h/WORLD.w), mx=14, my=VIEW.h-mh-14;
+  const sc = mw/WORLD.w;
+  ctx.save();
+  ctx.fillStyle='#0d1318cc'; ctx.strokeStyle='#25313b'; ctx.lineWidth=1;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(mx,my,mw,mh,6); else ctx.rect(mx,my,mw,mh);
+  ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(mx,my,mw,mh,6); else ctx.rect(mx,my,mw,mh);
+  ctx.clip();
+
+  campfires.forEach(c=>{
+    ctx.beginPath(); ctx.arc(mx+c.x*sc, my+c.y*sc, 1.6, 0, Math.PI*2);
+    ctx.fillStyle = '#ff8b3f99'; ctx.fill();
+  });
+  stations.forEach(st=>{
+    ctx.beginPath(); ctx.arc(mx+st.x*sc, my+st.y*sc, st.solved?2:3, 0, Math.PI*2);
+    ctx.fillStyle = st.solved? '#7fd68f':'#e3a857'; ctx.fill();
+  });
+  GATES.forEach(g=>{
+    ctx.beginPath(); ctx.arc(mx+g.x*sc, my+g.y*sc, 3, 0, Math.PI*2);
+    ctx.fillStyle = gatesOpen? '#9fd8ff':'#4a5a63'; ctx.fill();
+  });
+  ctx.fillStyle = survivors.some(s=>s.state==='caged') ? '#ff6b5c' : '#8a4038';
+  ctx.beginPath(); ctx.rect(mx+CAGE.x*sc-3, my+CAGE.y*sc-3, 6, 6); ctx.fill();
+
+  survivors.forEach(s=>{
+    if(s.state==='escaped') return;
+    ctx.globalAlpha = s.state==='caged'? 0.5:1;
+    ctx.beginPath(); ctx.arc(mx+s.x*sc, my+s.y*sc, s.isPlayer?3:2, 0, Math.PI*2);
+    ctx.fillStyle=s.color; ctx.fill();
+    ctx.globalAlpha=1;
+  });
+
+  const focus = viewFocus();
+  const focusSeesKiller = dist(focus,killer)<260 && !blockedLine(focus,killer);
+  const killerRevealed = focusSeesKiller || isSpectating() || killerTagTimer>0;
+  if(killerRevealed){
+    const tagged = killerTagTimer>0 && !focusSeesKiller && !isSpectating();
+    ctx.beginPath(); ctx.arc(mx+killer.x*sc, my+killer.y*sc, 2.6+Math.sin(Date.now()/150)*0.8, 0, Math.PI*2);
+    ctx.fillStyle= tagged? '#9be08b' : '#ff5b4d'; ctx.fill();
+    if(tagged){
+      ctx.beginPath(); ctx.arc(mx+killer.x*sc, my+killer.y*sc, 5+Math.sin(Date.now()/150)*1.2, 0, Math.PI*2);
+      ctx.strokeStyle='#9be08b99'; ctx.lineWidth=1; ctx.stroke();
+    }
+  }
+
+  const fcw = mw/FOG_COLS, fch = mh/FOG_ROWS;
+  ctx.fillStyle='rgba(4,7,9,0.86)';
+  for(let gy=0; gy<FOG_ROWS; gy++){
+    for(let gx=0; gx<FOG_COLS; gx++){
+      if(fogGrid[gy*FOG_COLS+gx]) continue;
+      ctx.fillRect(mx+gx*fcw, my+gy*fch, fcw+0.7, fch+0.7);
+    }
+  }
+
+  ctx.strokeStyle='#9fd8ff88'; ctx.lineWidth=1;
+  ctx.strokeRect(mx+camera.x*sc, my+camera.y*sc, VIEW.w*sc, VIEW.h*sc);
+  ctx.restore();
+  ctx.fillStyle='#9fd8ffaa'; ctx.font='9px IBM Plex Mono'; ctx.textAlign='center';
+  ctx.fillText('N', mx+mw/2, my-4);
+  ctx.restore();
+}
+
+function draw(){
+  drawStars();
+  let shakeX=0, shakeY=0;
+  if(shakeTime>0){
+    shakeX = (Math.random()-0.5)*shakeMag*2;
+    shakeY = (Math.random()-0.5)*shakeMag*2;
+  }
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+  ctx.save();
+  ctx.translate(-camera.x,-camera.y);
+  drawGround();
+  drawFootprints();
+  drawFogParticles();
+  drawFireflies();
+  drawCampfires();
+  drawHouses();
+  drawObstacles();
+  drawTraps();
+  drawGates();
+  drawStations();
+  drawCage();
+  survivors.forEach(drawSurvivor);
+  drawKiller();
+  drawParticles();
+  ctx.restore();
+  ctx.restore();
+  drawMoon();
+  drawEdgeIndicators();
+  drawVignette();
+  drawMinimap();
+}
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now-last)/1000);
+  last = now;
+  if(gameStarted && !gameOver){
+    if(playerIsKiller){ updateKillerPlayerControl(dt); }
+    else { updatePlayer(dt); }
+    updateSpectateInput();
+    updateCamera(dt);
+    updateDoorways(dt);
+    updateInteract(dt);
+    updatePuzzleNoise(dt);
+    updatePuzzleDanger(dt);
+    updateHeartbeat(dt);
+    updateAmbient(dt);
+    updateCagedReminder(dt);
+    updateFogParticles(dt);
+    updateFireflies(dt);
+    updateParticles(dt);
+    updateTraps(dt);
+    updateSnares(dt);
+    if(shakeTime>0){ shakeTime = Math.max(0, shakeTime-dt); if(shakeTime<=0) shakeMag=0; }
+    for(const s of survivors) if(!s.isPlayer) updateAiSurvivor(s, dt);
+    if(playerIsKiller){ updateClosetWitness(dt); } else { updateKiller(dt); }
+    updateBushSwatChecks(dt);
+    updateScoutTracking(dt);
+    updateAdrenaline(dt);
+    updateFootprints(dt);
+    updateFogOfWar();
+    renderSurvivorHud();
+    updateStationHud();
+    updateSpectateUI();
+    updateBloodlustHud();
+    if(playerIsKiller && killer.classKey==='reaper'){
+      document.getElementById('btnInteractT').classList.toggle('active-state', !!killer.soulSnatchReady);
+    }
+    if(playerIsKiller && killer.classKey==='stalker'){
+      document.getElementById('btnInteractT').classList.toggle('active-state', !!(killer.cloakTimer>0));
+    }
+    if(!puzzleActive){
+      timeLeft -= dt;
+      if(timeLeft<=0){ timeLeft=0; finalizeGame('Time ran out before enough of you escaped.'); }
+      if(!rampWarned50 && timeLeft<180){ rampWarned50=true; toast('The night grows colder — the killer moves quicker now.', 'var(--danger)'); }
+      if(!rampWarned80 && timeLeft<72){ rampWarned80=true; toast('Almost dawn — it will not let you go easily.', 'var(--danger)'); }
+    }
+    const mm = Math.floor(timeLeft/60), ss = Math.floor(timeLeft%60);
+    document.getElementById('timerVal').textContent = `${mm}:${ss.toString().padStart(2,'0')}`;
+    checkWinLose();
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+function finalizeGame(reason){
+  if(gameOver) return;
+  if(playerIsKiller){
+    const win = escapedCount < 2;
+    if(win){
+      endGame(true, 'You held the woods.', `Only ${escapedCount} of 4 survivors escaped before the night ended.`);
+    } else {
+      endGame(false, 'They slipped away.', `${escapedCount} of 4 survivors escaped the Hollow Woods.`);
+    }
+    return;
+  }
+  const win = player.state==='escaped' && escapedCount>=2;
+  if(win){
+    endGame(true, 'You made it out.', `${escapedCount} of 4 survivors escaped the Hollow Woods — you among them.`);
+  } else if(player.state==='caged'){
+    endGame(false, 'Taken by the woods.', 'You were caught and no one was left free to pick the lock.');
+  } else if(player.state==='escaped'){
+    endGame(false, 'You escaped, but alone.', 'You made it out, but no one else made it out with you.');
+  } else {
+    endGame(false, 'The night swallowed you whole.', reason || 'Time ran out before enough of you escaped.');
+  }
+}
+function checkWinLose(){
+  if(gameOver) return;
+  const activeCount = survivors.filter(s=>s.state==='active').length;
+  if(activeCount===0){
+    finalizeGame();
+  }
+}
+function endGame(won, title, text){
+  gameOver = true;
+  if(!won) sfx.lose();
+  document.getElementById('spectateBar').classList.remove('show');
+  document.getElementById('escapeOverlay').classList.remove('show');
+  document.getElementById('endSub').textContent = playerIsKiller
+    ? (won? 'Killer Wins':'Survivors Win')
+    : (won? 'Survivors Win':'Killer Wins');
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('endText').textContent = text;
+  document.getElementById('endOverlay').classList.add('show');
+}
+
+/* ---------- start-overlay content per role ---------- */
+function applyStartOverlayContent(){
+  if(playerRole==='killer'){
+    document.getElementById('startTitle').innerHTML = 'One hunter.<br>Four heartbeats in the dark.';
+    document.getElementById('startNarrative').innerHTML = `
+      The truck stalled out past the old logging road and four fools went stumbling
+      into your woods looking for a signal. You know these trees better than your
+      own hands. Six rusted relay consoles are scattered out there — if they wake
+      enough of them, the gates at the treeline will open and let them go. That
+      cannot happen tonight.`;
+    document.getElementById('startInfo1').innerHTML = `
+      You control <b>the Killer</b> — the only <b>red-eyed, outlined</b> figure in
+      the woods. There's no console meta-game for you: just movement, patience,
+      and the kill. Walk into a survivor to catch them instantly. Ones ducked into
+      bushes or closets need a moment of close, clean sight first before they're
+      dragged out. Your <b>Space / Act</b> button does something different
+      depending on the edge you pick: a <b>Brute</b> can Lunge — a short,
+      committed burst of speed to close the last few steps of a chase, on a
+      cooldown, so time it rather than spamming it. A <b>Reaper</b> instead gets
+      <b>Soul Snatch</b>: caging a survivor arms the button and it <b>stays</b>
+      armed — no timer, no expiry — until you decide to trigger it for a huge,
+      explosive burst of speed to run down whoever's left. Save it for exactly
+      the right moment; you'll need another cage before you can recharge it. A
+      <b>Stalker</b> moves and breathes quietly enough that survivors need to be
+      noticeably closer before they even register you're there, and its Space /
+      Act button triggers <b>Vanish</b> — fading almost entirely from notice for
+      a few seconds while picking up a burst of speed, letting you close the last
+      stretch of distance before anyone realizes you're on them. Vanish needs to
+      recharge before you can use it again, so pick your moment. <b>You get no
+      minimap</b> — you hunt by sight, sound, and memory of the woods alone.
+      Watch out for their <b>Scout</b> — get spotted lingering too close and
+      they'll tag you, lighting up your position on every survivor's map at
+      once. If their Scout is the one who cracks a console, that's worse: a full
+      minute of your position locked on everyone's map, instantly. No other
+      class can do that.`;
+    document.getElementById('startInfo2').innerHTML = `
+      <b>Move</b> to hunt — patrol the consoles, sweep hiding spots, or commit to
+      a chase. The longer you stay locked onto one survivor, the more your
+      <b>bloodlust</b> builds and the faster (and more alert) you get — watch the
+      bloodlust meter and the glowing ring around you climb as a chase drags on —
+      but breaking off a chase bleeds it away again, so don't let one drag on
+      forever with nothing to show for it.
+      You also pick an edge for the night — <b>Brute</b>, <b>Stalker</b>,
+      <b>Trapper</b>, or <b>Reaper</b> — each sharpening a different part of the hunt.
+      Pick <b>Trapper</b> and you can set bear traps (<b>F</b> / the Trap button) —
+      any survivor who steps on one is snared in place for a few seconds and gives
+      away their position. Catch enough survivors, or simply outlast the clock with
+      fewer than two escaped, and the woods are yours.`;
+  } else {
+    document.getElementById('startTitle').innerHTML = 'Four survivors.<br>One stalker in the fog.';
+    document.getElementById('startNarrative').innerHTML = `
+      The truck broke down past the old logging road, right as the sun went down.
+      No signal out here. Somewhere in these sprawling woods sit six rusted relay
+      consoles — wake enough of them and the gates at the treeline will finally
+      open. But you're not alone tonight. Something is already moving between the
+      trees, and it's played this game before.`;
+    document.getElementById('startInfo1').innerHTML = `
+      You control the <b>cyan, outlined</b> survivor. Three companions think for
+      themselves — solving consoles, hiding, and freeing each other from the cage —
+      and each one leans hard into their own class: your <b>Medic</b> drops
+      everything to run a rescue, works the cage lock fastest, tires slower, and
+      hands out a burst of adrenaline speed to both parties on every rescue; your
+      <b>Engineer</b> cracks consoles fastest; your <b>Runner</b> gets the best
+      jump on a chase; and your <b>Scout</b> reveals more map as they move, can
+      tag the killer's position for the whole team just by getting close, and is
+      the <b>only</b> class who can lock onto the killer's exact position for a
+      full uninterrupted minute the instant they crack a console — visible to
+      <b>every</b> survivor, not just themselves. No other class gets that edge.
+      Solve <b>5 of 6</b> consoles to unlock the gates, then reach one yourself
+      <b>and</b> get at least one other survivor out too.`;
+    document.getElementById('startInfo2').innerHTML = `
+      <b>Move</b> to explore · Step into a <b>closet</b> to vanish, standing or crouched ·
+      <b>Crouch</b> in bushes to vanish there too · <b>Sprint</b> is a toggle
+      (tap once to run, tap again to stop) and burns stamina fast but refills slowly ·
+      <b>E / Act</b> to open consoles, slam doors, or free a caged ally · follow the
+      edge arrows to find what's near, and watch the minimap fill in as you actually
+      explore the much larger woods. Beware: a Brute killer can <b>Lunge</b> — a
+      short, committed speed burst to close the last few steps of a chase, on a
+      cooldown — while a Reaper can save up and unleash <b>Soul Snatch</b> whenever
+      it wants after caging one of your friends, for an explosive burst of speed.
+      On top of that there's <b>bloodlust</b>, which builds the longer a single
+      chase drags on, making the killer faster and more alert — but breaking its
+      line of sight on you bleeds that bloodlust away again, and a little quicker
+      as the whole night wears on regardless. A Stalker killer is quieter and
+      harder to sense from a distance than the others, and can vanish into the
+      dark for a few seconds to close in before you even know it's coming, so
+      trust your eyes over your ears around one. A Trapper killer also hides bear
+      traps out there — step on one and you're snared in place for a few seconds.
+      Break free of a close call and you'll catch a brief adrenaline burst of
+      speed. Once you escape, you don't just stop watching — a spectate bar
+      appears immediately so you can flip between your teammates and the killer
+      with ◀ ▶ (or Tab) right up until the round actually ends.`;
+  }
+  const btnMobile = document.getElementById('btnMobile');
+  const btnPc = document.getElementById('btnPc');
+  if(playerRole==='killer'){
+    btnMobile.innerHTML = '<b>📱 Mobile</b>Touch joystick to move — tap the Act button for your class ability (Lunge/Vanish/Soul Snatch), or Trap if you picked Trapper';
+    btnPc.innerHTML = '<b>🖥 PC</b>WASD / Arrows to move, Space for your class ability, F to set a Trap (Trapper only)';
+  } else {
+    btnMobile.innerHTML = '<b>📱 Mobile</b>Touch joystick + tap Sprint to toggle, Crouch, Act';
+    btnPc.innerHTML = '<b>🖥 PC</b>WASD / Arrows, Space to toggle sprint, Shift to crouch';
+  }
+}
+
+function startGame(mode){
+  ensureAudio();
+  controlMode = mode;
+  document.body.classList.add(mode==='mobile' ? 'mode-mobile' : 'mode-pc');
+  document.getElementById('startOverlay').classList.remove('show');
+
+  if(playerRole==='killer'){
+    playerIsKiller = true;
+    survivors.forEach(s=> s.isPlayer=false);
+    killer.isPlayer = true;
+    killer.classKey = (KILLER_CLASSES[playerKillerClassIndex]||{}).key || null;
+  } else {
+    playerIsKiller = false;
+    survivors.forEach((s,i)=> s.isPlayer = (i===playerCharacterIndex));
+    player = survivors[playerCharacterIndex];
+    killer.isPlayer = false;
+    killer.classKey = null;
+  }
+  applyRoleHud();
+
+  document.getElementById('btnSprintT').style.display = playerIsKiller ? 'none' : '';
+  document.getElementById('btnCrouchT').style.display = playerIsKiller ? 'none' : '';
+  const hasActiveAbilityButton = playerIsKiller && (killer.classKey==='brute' || killer.classKey==='reaper' || killer.classKey==='stalker');
+  document.getElementById('btnInteractT').style.display = (!playerIsKiller || hasActiveAbilityButton) ? '' : 'none';
+  if(playerIsKiller){
+    let label = '—';
+    if(killer.classKey==='brute') label='Lunge';
+    else if(killer.classKey==='reaper') label='Soul Snatch';
+    else if(killer.classKey==='stalker') label='Vanish';
+    document.getElementById('btnInteractT').textContent = label;
+  } else {
+    document.getElementById('btnInteractT').textContent = 'Act';
+  }
+  const trapBtn = document.getElementById('btnTrapT');
+  if(trapBtn) trapBtn.style.display = (playerIsKiller && killer.classKey==='trapper') ? '' : 'none';
+
+  last = performance.now();
+  gameStarted = true;
+}
+document.getElementById('btnPc').addEventListener('click', ()=> startGame('pc'));
+document.getElementById('btnMobile').addEventListener('click', ()=> startGame('mobile'));
+document.getElementById('btnRestart').addEventListener('click', ()=> location.reload());
+
+/* ---------- main menu: role first, then character (with classes) or a
+   killer class-pick step, plus settings ---------- */
+function renderCharacterSwatches(){
+  const box = document.getElementById('characterSwatches');
+  box.innerHTML='';
+  COLORS.forEach((col,i)=>{
+    const cls = CHARACTER_CLASSES[i];
+    const btn = document.createElement('button');
+    btn.className='platform-btn';
+    btn.style.minWidth='128px'; btn.style.padding='14px 12px';
+    btn.style.borderColor = i===playerCharacterIndex? 'var(--puzzle)':'';
+    btn.innerHTML = `<span style="display:block;width:24px;height:24px;border-radius:50%;background:${col};margin:0 auto 8px;"></span><b>${cls.name}</b>${cls.desc}`;
+    btn.addEventListener('click', ()=>{ playerCharacterIndex=i; renderCharacterSwatches(); });
+    box.appendChild(btn);
+  });
+}
+const KILLER_SWATCH_COLORS = ['#ff8b7a','#c1443c','#8a2f28','#5a1a16'];
+function renderKillerSwatches(){
+  const box = document.getElementById('killerSwatches');
+  box.innerHTML='';
+  KILLER_CLASSES.forEach((cls,i)=>{
+    const btn = document.createElement('button');
+    btn.className='platform-btn';
+    btn.style.minWidth='128px'; btn.style.padding='14px 12px';
+    btn.style.borderColor = i===playerKillerClassIndex? 'var(--danger)':'';
+    btn.innerHTML = `<span style="display:block;width:24px;height:24px;border-radius:50%;background:${KILLER_SWATCH_COLORS[i]};margin:0 auto 8px;"></span><b>${cls.name}</b>${cls.desc}`;
+    btn.addEventListener('click', ()=>{ playerKillerClassIndex=i; renderKillerSwatches(); });
+    box.appendChild(btn);
+  });
+}
+function showMenuStep(step){
+  document.getElementById('menuStepRole').style.display = step==='role'? 'block':'none';
+  document.getElementById('menuStepCharacter').style.display = step==='character'? 'block':'none';
+  document.getElementById('menuStepKiller').style.display = step==='killer'? 'block':'none';
+}
+renderCharacterSwatches();
+renderKillerSwatches();
+showMenuStep('role');
+document.getElementById('roleSurvivorBtn').addEventListener('click', ()=>{
+  playerRole='survivor'; renderCharacterSwatches(); showMenuStep('character');
+});
+document.getElementById('roleKillerBtn').addEventListener('click', ()=>{
+  playerRole='killer'; renderKillerSwatches(); showMenuStep('killer');
+});
+document.getElementById('btnBackFromCharacter').addEventListener('click', ()=> showMenuStep('role'));
+document.getElementById('btnBackFromKiller').addEventListener('click', ()=> showMenuStep('role'));
+document.getElementById('btnOpenSettings').addEventListener('click', ()=>{
+  document.getElementById('mainMenuOverlay').classList.remove('show');
+  document.getElementById('settingsOverlay').classList.add('show');
+});
+document.getElementById('btnCloseSettings').addEventListener('click', ()=>{
+  document.getElementById('settingsOverlay').classList.remove('show');
+  showMenuStep('role');
+  document.getElementById('mainMenuOverlay').classList.add('show');
+});
+document.getElementById('settingsMuteBtn').addEventListener('click', ()=>{
+  audioEnabled = !audioEnabled;
+  document.getElementById('settingsMuteBtn').textContent = audioEnabled? '🔊 On':'🔇 Off';
+  document.getElementById('muteBtn').textContent = audioEnabled? '🔊':'🔇';
+});
+function goToPlatformSelect(){
+  applyStartOverlayContent();
+  document.getElementById('mainMenuOverlay').classList.remove('show');
+  document.getElementById('startOverlay').classList.add('show');
+}
+document.getElementById('btnMainPlay').addEventListener('click', goToPlatformSelect);
+document.getElementById('btnMainPlayKiller').addEventListener('click', goToPlatformSelect);
+
+updateStationHud();
+renderSurvivorHud();
+camera.x = clamp(player.x-VIEW.w/2,0,WORLD.w-VIEW.w);
+camera.y = clamp(player.y-VIEW.h/2,0,WORLD.h-VIEW.h);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
